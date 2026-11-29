@@ -1,0 +1,21 @@
+\documentclass[border=6pt]{standalone}
+\input{preamble.tex}
+\begin{document}
+\begin{tikzpicture}[font=\large, ink,
+  box/.style={draw=ink, semithick, align=center, inner sep=5pt, fill=white, minimum height=2.3cm},
+  ar/.style={-{Latex[length=2.4mm]}, semithick, ink}]
+\node[box, minimum width=4.2cm, align=left] (tok) at (2.1,3) {Premise: \dots\\ Hypothesis: \dots\\ Choose label: \dots\\ \texttt{LABEL\colorbox{cC!15}{:}}};
+\node[font=\normalsize, cC] at (2.9,1.45) {$\uparrow$ answer position $t^*$};
+\node[box, minimum width=3.6cm] (lay) at (7.4,3) {frozen LLM\\[3pt] ($L$ layers)};
+\node[box, minimum width=3.6cm, draw=cC, very thick] (h) at (12.0,3) {hidden state at $t^*$\\[4pt] $h_j\in\mathbb R^{d_j}$\\[2pt] \normalsize $d_j=3584$ or $4096$};
+\node[box, minimum width=4.8cm] (out) at (17.6,3) {output layer\\[4pt] scores $=U_j\,h_j$\\[2pt] \normalsize one score per vocabulary word};
+\node[box, minimum width=4.4cm, draw=cB, very thick] (k3) at (23.6,3) {score each whole label\\ word (2--5 tokens);\\ renormalise: $r_j\in\mathbb R^3$};
+\draw[ar] (tok) -- (lay); \draw[ar] (lay) -- (h); \draw[ar] (h) -- (out); \draw[ar] (out) -- (k3);
+\draw[decorate, decoration={brace, amplitude=7pt, mirror}, very thick, cC] (10.2,1.7) -- (13.8,1.7);
+\node[font=\large\bfseries, cC] at (12.0,1.0) {L3 = this whole vector};
+\draw[decorate, decoration={brace, amplitude=7pt, mirror}, very thick, cB] (21.4,1.7) -- (25.8,1.7);
+\node[font=\large\bfseries, cB] at (23.6,1.0) {L2 = these 3 numbers};
+\node[draw=cA, very thick, align=center, inner sep=5pt, font=\large] (l1) at (23.6,5.75) {\textcolor{cA}{\textbf{L1 = written label}}\\ \normalsize generate the reply, parse ``LABEL: ENTAILMENT''};
+\draw[ar, cA] (out.north) |- (l1.west);
+\end{tikzpicture}
+\end{document}

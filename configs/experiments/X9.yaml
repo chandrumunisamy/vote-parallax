@@ -1,0 +1,8 @@
+# X9 continuity: R-LIN on the legacy split (fit 813, choose lam on 143, score the 319 legacy validation items).
+# Gate G2 compares R4_A here with the legacy AttnPool (0.0415).
+experiment_id: X9
+defaults: {split: legacy}
+runs:
+  - {name: R2_A_legacy, rungs: [R2], conds: [A]}
+  - {name: R4_A_legacy, rungs: [R4], conds: [A]}
+  - {name: R2R4_A_legacy, rungs: [R2, R4], conds: [A]}

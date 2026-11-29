@@ -1,0 +1,10 @@
+\documentclass[border=4pt]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\begin{tabular}{@{}l@{\quad}l@{}}
+\textbf{1\ \ Input} & answers E, E, N, E, E $\to$ one-hot $\to$ standardise $\to$ join\\[4pt]
+& $\displaystyle z=(\underbrace{1.848,\,-1.263,\,-0.435}_{\text{Qwen: E}}\,\big|\,\underbrace{0.969,\,-0.716,\,-0.412}_{\text{Gemma: E}}\,\big|\,
+     \underbrace{-0.659,\,1.004,\,-0.498}_{\text{OLMo: N}}\,\big|\,\underbrace{0.621,\,-0.552,\,-0.217}_{\text{Mistral: E}}\,\big|\,
+     \underbrace{0.880,\,-0.454,\,-0.602}_{\text{Granite: E}})\in\mathbb R^{15}$
+\end{tabular}
+\end{document}

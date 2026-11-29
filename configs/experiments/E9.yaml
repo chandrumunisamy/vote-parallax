@@ -1,0 +1,8 @@
+# E9 reader robustness: the E1/E2 comparisons repeated with R-MLP (5 seeds averaged).
+experiment_id: E9
+defaults: {reader: mlp}
+runs:
+  - {name: R1_A_mlp, rungs: [R1], conds: [A]}
+  - {name: R2_A_mlp, rungs: [R2], conds: [A]}
+  - {name: R2_AC_mlp, rungs: [R2], conds: [A, C]}
+  - {name: R4_A_mlp, rungs: [R4], conds: [A]}

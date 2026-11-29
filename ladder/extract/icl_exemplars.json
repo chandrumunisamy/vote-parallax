@@ -1,0 +1,17 @@
+{
+  "ENTAILMENT": {
+    "uid": "65353n",
+    "premise": "Don't take it to heart, lad, he said kindly.",
+    "hypothesis": "He was trying to console the lad."
+  },
+  "NEUTRAL": {
+    "uid": "38557n",
+    "premise": "Also, the Holy Family are said to have sheltered here on their return from Egypt.",
+    "hypothesis": "The Holy family spent a total of three days here."
+  },
+  "CONTRADICTION": {
+    "uid": "48557c",
+    "premise": "It shows clearly enough that my poor old friend had just found out she'd been made a fool of!",
+    "hypothesis": "I was relieved that my friend was feeling so well and happy."
+  }
+}

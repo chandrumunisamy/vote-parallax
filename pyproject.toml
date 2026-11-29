@@ -1,0 +1,16 @@
+[project]
+name = "ladder"
+version = "0.1.0"
+description = "Information ladder: what answers, confidences, full next-token distributions and internal states of frozen LLMs tell us about how 100 people split on NLI items."
+requires-python = ">=3.12,<3.13"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["ladder*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

@@ -1,0 +1,7 @@
+# E6 panel size: all 31 non-empty subsets of the five models, per rung (prompt A) and R2 with both prompts.
+experiment_id: E6
+runs:
+  - {name: R1_A, rungs: [R1], conds: [A], subsets: all}
+  - {name: R2_A, rungs: [R2], conds: [A], subsets: all}
+  - {name: R2_AC, rungs: [R2], conds: [A, C], subsets: all}
+  - {name: R4_A, rungs: [R4], conds: [A], subsets: all}

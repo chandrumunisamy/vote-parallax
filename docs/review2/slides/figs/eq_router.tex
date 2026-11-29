@@ -1,0 +1,12 @@
+\documentclass[border=4pt]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\begin{tabular}{@{}l@{\quad}l@{}}
+\multicolumn{2}{@{}l}{\textcolor{mut}{\large same item, L3 reader: $\phat=(0.801,\ 0.146,\ 0.053)$ for E, N, C; humans' majority E}}\\[6pt]
+\textbf{1\ \ Score} & $s(c)=$ total $\phat$ of labels ranked above $c$ \ $\Rightarrow\ s=(0,\ 0.801,\ 0.947)$\\[6pt]
+\textbf{2\ \ Threshold} & $\hat q=$ 90th percentile of $s(\text{true label})$ on calibration items $=0.558$\\[6pt]
+\textbf{3\ \ Set} & $C=\{c:\ s(c)\le\hat q\}=\{\text{E}\}$ \ $\Rightarrow$ auto-label\\[6pt]
+\textbf{4\ \ Route} & $|C|=1\to$ auto-label, \ $2\to3$ annotators, \ $3\to10$ annotators\\[8pt]
+\multicolumn{2}{@{}l}{\textcolor{mut}{\large guarantee:}\ $\Pr[\text{majority label}\in C]\ \ge\ 1-\alpha=90\%$ \ \textcolor{mut}{\large (measured 90.5\%)}}
+\end{tabular}
+\end{document}

@@ -1,0 +1,21 @@
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Reading & Spearman $\rho(\hat A_i, P_i)$ [95\% CI] & $\hat\kappa$ & run\_id \\
+\midrule
+100 annotators (vote shares) & -- & 0.291 & \\
+a fresh crowd of 100 & 0.947 [0.940, 0.953] & -- & \\
+\addlinespace
+Constant prior (training mean) & 0.001 [\ensuremath{-}0.055, 0.057] & 0.000 & \scriptsize\texttt{X6-2f03f033-f0aca2b2} \\
+RoBERTa-large-MNLI, as is & 0.164 [0.112, 0.217] & 0.696 & \scriptsize\texttt{E5-5ba43f58-a53ab887} \\
+Average of the 5 LLMs' confidences & 0.233 [0.177, 0.288] & 0.332 & \scriptsize\texttt{X6-d6a08fcb-f0aca2b2} \\
+Same, one fitted temperature & 0.300 [0.247, 0.352] & 0.179 & \scriptsize\texttt{X6-a263a8b3-f0aca2b2} \\
+Share of the 5 LLMs' answers & 0.322 [0.270, 0.372] & 0.444 & \scriptsize\texttt{X6-a91c2f2d-f0aca2b2} \\
+L1 answers, linear reader & 0.351 [0.300, 0.399] & 0.165 & \scriptsize\texttt{E1-adc9fe36-f0aca2b2} \\
+RoBERTa-large-MNLI, soft-label fine-tuned & 0.402 [0.352, 0.451] & 0.263 & \scriptsize\texttt{E5-13a86d1d-6925d6c8} \\
+L2 confidences, linear reader & 0.442 [0.394, 0.487] & 0.188 & \scriptsize\texttt{E1-4bfcf7bb-f0aca2b2} \\
+L2 confidences, prompts A+C & 0.470 [0.422, 0.514] & 0.190 & \scriptsize\texttt{E2-e285ccf4-a53ab887} \\
+L3 last-layer state, linear reader & 0.484 [0.437, 0.529] & 0.201 & \scriptsize\texttt{E1-6c0d258e-f0aca2b2} \\
+L3 middle-layer state & 0.487 [0.439, 0.533] & 0.190 & \scriptsize\texttt{E1-fa839127-f0aca2b2} \\
+L3 last-layer state, prompts A+C & 0.505 [0.458, 0.548] & 0.198 & \scriptsize\texttt{E2-9e80c0e8-a53ab887} \\
+\bottomrule
+\end{tabular}

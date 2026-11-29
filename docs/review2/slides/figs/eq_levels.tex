@@ -1,0 +1,9 @@
+\documentclass[border=4pt]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\begin{tabular}{@{}l@{\quad}l@{\qquad}l@{}}
+\textcolor{cA}{\textbf{L1}} & \textcolor{cA}{$a_j=\mathrm{onehot}(\text{written label})\in\{0,1\}^3$} & \textcolor{mut}{\large the label the model wrote}\\[10pt]
+\textcolor{cB}{\textbf{L2}} & \textcolor{cB}{$r_j=(\log p_E,\ \log p_N,\ \log p_C)\in\mathbb R^3$} & \textcolor{mut}{\large probabilities of the 3 label words}\\[10pt]
+\textcolor{cC}{\textbf{L3}} & \textcolor{cC}{$h_j\in\mathbb R^{d_j}$} & \textcolor{mut}{\large the whole hidden state ($d_j=3584$ or $4096$)}
+\end{tabular}
+\end{document}

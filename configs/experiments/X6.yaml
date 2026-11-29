@@ -1,0 +1,10 @@
+# X6 untrained reference readings (anything fitted, the prior or one temperature, sees training rows only).
+experiment_id: X6
+runs:
+  - {name: const, reader: const, rungs: [R2], conds: [A]}
+  - {name: vote_A, reader: vote, rungs: [R1], conds: [A]}
+  - {name: meanconf_A, reader: meanconf, rungs: [R2], conds: [A]}
+  - {name: temp_A, reader: temp, rungs: [R2], conds: [A]}
+  - {name: vote_C, reader: vote, rungs: [R1], conds: [C]}
+  - {name: meanconf_C, reader: meanconf, rungs: [R2], conds: [C]}
+  - {name: temp_C, reader: temp, rungs: [R2], conds: [C]}

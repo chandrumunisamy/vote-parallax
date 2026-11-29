@@ -1,0 +1,10 @@
+# S1 sensitivity (exploratory, not part of the plan): the R-LIN grid tops out at lam = 10, and the hidden-state
+# rungs pick 10 in most folds. Same runs with the grid extended to 1000 to see whether the edge matters.
+# The plan's grid stays the primary analysis; any change goes through docs/plan/06_decisions_and_risks.md.
+experiment_id: S1
+defaults: {lambdas: [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 10.0, 30.0, 100.0, 300.0, 1000.0]}
+runs:
+  - {name: R2_A_wide, rungs: [R2], conds: [A]}
+  - {name: R2_AC_wide, rungs: [R2], conds: [A, C]}
+  - {name: R4_A_wide, rungs: [R4], conds: [A]}
+  - {name: R5_A_wide, rungs: [R5], conds: [A]}

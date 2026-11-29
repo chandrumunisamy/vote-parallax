@@ -1,0 +1,13 @@
+\documentclass[border=4pt]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\begin{tabular}{@{}l@{}}
+\textcolor{mut}{\large concatenation, scores, softmax}\\[2pt]
+$\displaystyle z=[z_1;z_2;z_3;z_4;z_5],\qquad s=Wz+b=\sum_{j=1}^{5}W_jz_j+b,\qquad \phat_c=\frac{e^{s_c}}{\sum_{c'}e^{s_{c'}}}$\\[16pt]
+\textcolor{mut}{\large loss on the soft target $y_i$; cross-entropy $=H(y)+\KL(y\,\|\,\phat)$, smallest at $\phat=y$}\\[2pt]
+$\displaystyle J(W,b)=-\frac1n\sum_{i=1}^{n}\sum_c y_{i,c}\ln\phat_{i,c}+\lambda\lVert W\rVert_2^2$\\[16pt]
+\textcolor{mut}{\large gradient $=$ prediction error $\times$ input}\\[2pt]
+$\displaystyle \nabla_W J=\frac1n\sum_i(\phat_i-y_i)\,z_i^{\top}+2\lambda W,\qquad \nabla_b J=\frac1n\sum_i(\phat_i-y_i)$\\[14pt]
+\textcolor{mut}{\large $J$ convex $\Rightarrow$ one minimum; L-BFGS from $W\!=\!0$ ($J=\ln 3$); $\lambda$ by inner 4-fold CV}
+\end{tabular}
+\end{document}

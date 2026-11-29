@@ -1,0 +1,60 @@
+# Base configuration. Every path and every seed used by the code comes from here
+# (or from an environment variable that overrides the path). Do not change a seed,
+# threshold or tolerance without a written decision in docs/plan/06_decisions_and_risks.md.
+
+paths:
+  # Read-only legacy project. Overridden by the env var LADDER_LEGACY_ROOT.
+  legacy_root: "C:/Users/<you>/OneDrive/Desktop/crowdpool"
+  # Relative to the repository root unless absolute. Overridden by LADDER_ARTIFACTS.
+  artifacts: "artifacts"
+
+panel: [qwen, gemma, olmo, mistral, granite]   # fixed order = model index
+conditions: [A, C]
+label_order: [e, n, c]                         # column order of every probability array
+
+preprocess:
+  clip: 10.0
+  eps: 1.0e-6
+  k: 64                                        # PCA width per model block
+
+readers:
+  lin_lambdas: [1.0e-4, 1.0e-3, 1.0e-2, 1.0e-1, 1.0, 10.0]
+  mlp:
+    hidden: 128
+    dropout: 0.1
+    lr: 1.0e-3
+    weight_decay: 1.0e-4
+    batch_size: 32
+    patience: 20
+    max_epochs: 200
+    stop_frac: 0.15
+    grad_clip: 1.0
+    seeds: [0, 1, 2, 3, 4]
+
+crossfit:
+  n_splits: 5
+  inner_splits: 4
+  fold_seeds: [11, 22, 33]
+
+stats:
+  seed: 2026
+  n_perm: 20000
+  n_boot: 10000
+  equivalence_margin: 0.004                    # bits; supervisor may change before the lock only
+
+encoder:
+  model: FacebookAI/roberta-large-mnli
+  seeds: [0, 1, 2]
+
+verify:
+  mean_tol: 1.0e-6
+  p_tol: 0.002
+
+data:
+  # sha256 of the raw files; build_inputs refuses to run if they differ.
+  mnli_sha256: "8eb49b589488e7b1a9ec95fb8a864bd50f0509b4f808eed0aed3f8167617664d"   # equals the Kaggle copy (T00)
+  # ChaosNLI v1.0 SNLI file, already on the laptop (unzipped from chaosNLI_v1.0.zip). Overridden by LADDER_SNLI_RAW.
+  snli_raw: "C:/Users/<you>/Downloads/chaosNLI_v1.0/chaosNLI_v1.0/chaosNLI_snli.jsonl"
+  snli_sha256: "99f9015ddda7d85f66a087452bc30d53974314fe27e7d589e2f41ad44bd509c1"   # local file; not checked against an official hash
+  # Legacy 813-item fit list (copied in T00). Used only to tag the legacy split for continuity runs (X9).
+  legacy_pca_manifest: "artifacts/legacy_recovered/consensustrap_v2_scripts/pca_manifest.json"

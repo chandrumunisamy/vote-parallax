@@ -1,0 +1,38 @@
+# Inter-annotator agreement (review-2 addition; not part of the experiment matrix in plan/02).
+# Measures agreement among the 100 ChaosNLI annotators of each development item, and how well each reading's
+# cross-fitted split predicts it. Post-processes registry runs and the cached L1 answers; trains nothing.
+# Run:  python -m ladder.experiments.iaa configs/experiments/IA.yaml
+experiment_id: IA
+
+# [short key, label used in tables, experiment_id, run name]; the newest clean registry row of each is used.
+sources:
+  - [const, "Constant prior (training mean)", X6, const]
+  - [enc0, "RoBERTa-large-MNLI, as is", E5, enc_zeroshot]
+  - [meanconfA, "Average of the 5 LLMs' confidences", X6, meanconf_A]
+  - [tempA, "Same, one fitted temperature", X6, temp_A]
+  - [voteA, "Share of the 5 LLMs' answers", X6, vote_A]
+  - [L1, "L1 answers, linear reader", E1, R1_A]
+  - [encft, "RoBERTa-large-MNLI, soft-label fine-tuned", E5, enc_finetune]
+  - [L2, "L2 confidences, linear reader", E1, R2_A]
+  - [L2AC, "L2 confidences, prompts A+C", E2, R2_AC]
+  - [L3, "L3 last-layer state, linear reader", E1, R4_A]
+  - [L3mid, "L3 middle-layer state", E1, R5_A]
+  - [L3AC, "L3 last-layer state, prompts A+C", E2, R4_AC]
+
+# Paired differences in Spearman rho (second minus first); positive means the second predicts agreement better.
+comparisons:
+  - [L1, L2]
+  - [L2, L3]
+  - [encft, L2]
+  - [encft, L3]
+  - [L2AC, L3]
+  - [voteA, L1]
+
+# The five LLMs' written answers (rung L1) treated as five more annotators.
+annotator_panel: [qwen, gemma, olmo, mistral, granite]
+annotator_cond: A
+
+n_boot: 10000          # premise-cluster bootstrap resamples (same draws for every statistic)
+ceiling_sims: 200      # fresh crowds of 100 drawn from each item's votes
+seed: 2026
+worked_uid: 100637e

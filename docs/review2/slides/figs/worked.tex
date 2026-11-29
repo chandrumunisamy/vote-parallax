@@ -1,0 +1,12 @@
+\documentclass[border=4pt]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\begin{tabular}{@{}c@{}}
+$\displaystyle z=(\underbrace{1.848,\,-1.263,\,-0.435}_{\text{Qwen: E}}\,\big|\,\underbrace{0.969,\,-0.716,\,-0.412}_{\text{Gemma: E}}\,\big|\,
+     \underbrace{-0.659,\,1.004,\,-0.498}_{\text{OLMo: N}}\,\big|\,\underbrace{0.621,\,-0.552,\,-0.217}_{\text{Mistral: E}}\,\big|\,
+     \underbrace{0.880,\,-0.454,\,-0.602}_{\text{Granite: E}})\in\mathbb R^{15}$\\[18pt]
+$\displaystyle \xrightarrow{\;s\,=\,Wz+b\;}\; s=(1.033,\,0.294,\,-1.328)
+   \;\xrightarrow{\;\mathrm{softmax}\;}\; \phat=(\mathbf{0.636},\,\mathbf{0.304},\,\mathbf{0.060})
+   \qquad\text{humans: } y=(0.59,\,0.18,\,0.23)$
+\end{tabular}
+\end{document}

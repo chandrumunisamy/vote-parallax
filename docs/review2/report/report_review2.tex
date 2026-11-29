@@ -1,0 +1,523 @@
+% Review-2 report.  Build:  python -m ladder.report   then   pdflatex report_review2.tex (twice).
+% Every number in the text comes from generated/numbers.tex through \N{key}; a missing key stops the build.
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,top=1.4cm,bottom=1.4cm,left=1.5cm,right=1.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype}
+\usepackage{amsmath,amssymb,booktabs,graphicx,xcolor,caption,subcaption,array,enumitem,multicol}
+\usepackage{tikz,pgfplots}
+\usepackage[hidelinks]{hyperref}
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{positioning,arrows.meta,calc}
+\captionsetup{font=small,labelfont=bf,skip=3pt}
+\setlength{\parskip}{1pt}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{7pt plus 2pt minus 2pt}
+\setlength{\abovedisplayskip}{4pt plus 2pt minus 2pt}
+\setlength{\belowdisplayskip}{4pt plus 2pt minus 2pt}
+\setlist{itemsep=0pt,topsep=1pt,parsep=0pt,leftmargin=1.6em}
+\input{generated/numbers.tex}
+\input{generated/main_labels.tex}
+\pgfplotsset{discard if not/.style 2 args={x filter/.code={\edef\tempa{\thisrow{#1}}\edef\tempb{#2}%
+  \ifx\tempa\tempb\else\def\pgfmathresult{inf}\fi}}}
+\definecolor{cE}{HTML}{0072B2}\definecolor{cN}{HTML}{009E73}\definecolor{cC}{HTML}{D55E00}
+\definecolor{cun}{HTML}{9A9A9A}\definecolor{cenc}{HTML}{CC79A7}\definecolor{clad}{HTML}{0072B2}
+\definecolor{cor}{HTML}{E69F00}
+\newcommand{\phat}{\hat p}
+\newcommand{\JSD}{\mathrm{JSD}}
+\newcommand{\KL}{D_{\mathrm{KL}}}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-1.8ex \@plus -.4ex \@minus -.2ex}{0.7ex \@plus .2ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.3ex \@plus -.3ex \@minus -.2ex}{0.4ex \@plus .1ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+\begin{document}
+% ===================================================================================== title page
+\begin{titlepage}
+\centering
+\vspace*{2.6cm}
+{\LARGE\bfseries HOW WELL DO LARGE LANGUAGE MODELS\\[3pt] PREDICT CONFLICT BETWEEN\\[3pt] HUMAN ANNOTATORS?\par}
+\vspace{0.45cm}
+{\normalsize Evidence from the answers, confidences and hidden states of five frozen LLMs on ChaosNLI\par}
+\vspace{0.9cm}
+{\large\bfseries B.Tech Project Review-2 Report\par}
+\vspace{1.0cm}
+{\itshape A project review report submitted in partial fulfilment of the requirements\\
+for the award of the degree of\\ B.Tech in Artificial Intelligence and Data Science\par}
+\vspace{1.1cm}
+{\bfseries by (Group G7)\par}
+\vspace{0.25cm}
+\begin{tabular}{@{}c@{}}
+\textbf{M. Chandru}\\
+\textbf{M. Karthikeya Raghuveer}
+\end{tabular}\par
+\vspace{0.9cm}
+{\bfseries Guide\par}
+Dr.\ Alapan Kuila\par
+\vspace{0.9cm}
+\includegraphics[width=4.3cm]{iiitdm_logo.png}\par
+\vspace{0.9cm}
+{\bfseries DEPARTMENT OF COMPUTER SCIENCE AND ENGINEERING\\[3pt]
+INDIAN INSTITUTE OF INFORMATION TECHNOLOGY\\ DESIGN AND MANUFACTURING KURNOOL\par}
+\vfill
+November 2026
+\end{titlepage}
+\setcounter{page}{2}
+
+% ===================================================================================== abstract
+\vspace*{-0.4cm}
+\begin{abstract}
+\noindent Annotators of natural language inference (NLI) often disagree: on the \N{n.dev} development items of
+ChaosNLI-MNLI, each labelled by 100 annotators, Fleiss' $\kappa$ is only \N{ia.kappa}. We study how well frozen large
+language models (LLMs) predict this conflict before any human label is collected, by predicting each item's
+distribution of 100 votes, which also determines its inter-annotator agreement. Five open LLMs are read at three
+levels of access: the written answer (L1), the probabilities of the label words (L2) and the last-layer hidden state
+(L3); at every level the same small logistic-regression model, the \emph{reader}, maps this information to a vote
+distribution. The Jensen--Shannon divergence to the human distribution falls from \N{jsd.L1} (L1) to \N{jsd.L2} (L2)
+to \N{jsd.L3} bits (L3), and the rank correlation between predicted and measured per-item agreement rises from
+\N{ia.rho.L1} to \N{ia.rho.L2} to \N{ia.rho.L3}. RoBERTa-large-MNLI fine-tuned on the same votes is as good as L2 but
+worse than L3, mainly on the most contested items. A router that uses the L3 predictions to decide how many
+annotators each item needs matches the accuracy of five annotators per item with \N{rt.cost.L3} annotators on average.
+\end{abstract}
+
+% ===================================================================================== 1
+\section{Introduction}
+Most NLP benchmarks give each item one gold label, usually the majority vote of a few annotators. For many NLI items
+this hides genuine disagreement: when ChaosNLI~\cite{nie2020} collected 100 labels per item, many items had no clear
+majority. Such disagreement is largely systematic rather than random noise~\cite{pavlick2019,plank2022}, and an
+annotation pipeline that knows which items will be contested can send them to more annotators and label the clear
+ones cheaply.
+
+Inter-annotator agreement (IAA) measures how consistently annotators label data~\cite{artstein2008}, and is normally
+computed after annotation. This project asks whether it can be predicted for each item before annotation: \emph{how
+well do LLMs predict the conflict between human annotators?} Since an item's agreement is determined by its vote
+distribution (Section~\ref{sec:problem}), we predict that distribution and evaluate both it and the agreement it implies. An LLM exposes information at several depths: the label it writes, the
+probability it gives each label, and the hidden state from which those probabilities are computed. The LLMs are
+never trained; a small model, the \emph{reader}, learns from human votes how to turn their information into a
+predicted vote distribution. We compare the levels under matched conditions, with the same reader, data and tests at
+every level, so that differences reflect the information and not the model that reads it. The contributions are
+(i)~a matched comparison of three levels of access to five frozen LLMs, for every subset of the models and against
+RoBERTa-large-MNLI baselines on the same data splits; (ii)~an evaluation of these predictors as estimators of
+per-item inter-annotator agreement, including the LLMs treated as annotators; and (iii)~a conformal router that
+turns predicted conflict into an annotation decision with a coverage guarantee.
+
+% ===================================================================================== 2
+\section{Related Work}
+\textit{Human label variation.} Pavlick and Kwiatkowski~\cite{pavlick2019} showed that much NLI disagreement is
+reproducible across annotators. ChaosNLI~\cite{nie2020} provides 100 labels for each of 1,599 MNLI items and showed
+that models trained on majority labels do not reproduce the human distribution. Distributed NLI~\cite{zhou2022}
+predicts these distributions with RoBERTa using Monte Carlo dropout and re-calibration, and Meissner et
+al.~\cite{meissner2021} fine-tune NLI models directly on the vote distributions; label variation is increasingly
+modelled rather than removed~\cite{uma2021,plank2022}.
+
+\textit{LLMs and annotator disagreement.} Lee et al.~\cite{lee2023} found that raw LLM probabilities miss dissenting
+opinions. Ni et al.~\cite{ni2025} asked whether LLMs capture annotator disagreement by prompting them for a
+percentage or by sampling answers, on hate-speech, emotion and preference data, and found fine-tuned encoders often
+better; Meister et al.~\cite{meister2025} compared log-probabilities, sampling and verbalised answers. Closest to our
+work, Human-Residual Steering~\cite{lyu2026} uses the internal states of frozen LLMs to match human judgment
+distributions, with ChaosNLI among its benchmarks. We differ in comparing the levels of access under identical
+conditions and in evaluating per-item agreement.
+
+\textit{Probing.} A probe is a small model trained on a network's internal states to test what information they
+contain~\cite{alain2016}; it is kept simple so that a gain reflects the representation, not the probe~\cite{hewitt2019}.
+Our reader is such a probe.
+
+% ===================================================================================== 3
+\section{Problem Formulation}\label{sec:problem}
+\subsection{Data, target and inter-annotator agreement}
+An item $i$ is a premise--hypothesis pair labelled by $n=100$ annotators as Entailment (E), Neutral (N) or
+Contradiction (C). With $n_{i,c}$ the number of annotators choosing label $c$, the target is the vote distribution
+$y_i=\frac{1}{100}(n_{i,E},n_{i,N},n_{i,C})\in\Delta^2$, where $\Delta^2$ is the set of all three-label probability
+vectors; a predictor outputs $\phat_i\in\Delta^2$. For example, the item of Table~\ref{tab:worked} received 59, 18
+and 23 votes, so $y_i=(0.59,0.18,0.23)$. The per-item agreement $P_i$ is the probability that two different
+annotators of item $i$, drawn at random, chose the same label. Fleiss' $\kappa$~\cite{fleiss1971} compares the mean
+agreement $\bar P$ with the agreement $\bar P_e$ that annotators choosing labels at random (with the observed label
+frequencies) would reach; $\kappa=1$ means perfect agreement and $\kappa=0$ agreement at chance level:
+\begin{equation}\label{eq:fleiss}
+  P_i=\frac{\sum_c n_{i,c}(n_{i,c}-1)}{n(n-1)},\qquad
+  \bar P=\frac1N\sum_i P_i,\qquad \bar P_e=\sum_c\Big(\frac{\sum_i n_{i,c}}{Nn}\Big)^{2},\qquad
+  \kappa=\frac{\bar P-\bar P_e}{1-\bar P_e}.
+\end{equation}
+On the \N{n.dev} development items $\bar P=\N{ia.Pbar}$ and $\bar P_e=\N{ia.Pe}$, so $\kappa=\N{ia.kappa}$
+(Krippendorff's $\alpha$~\cite{hayes2007}: \N{ia.alpha}), ``fair'' agreement on the scale of Landis and
+Koch~\cite{landis1977}. $P_i$ ranges from \N{ia.Pmin} to \N{ia.Pmax} and is below 0.5 for \N{ia.lthalf} of items.
+Substituting $n_{i,c}=n\,y_{i,c}$ into eq.~\eqref{eq:fleiss} gives
+\begin{equation}\label{eq:agree}
+  P_i=\frac{n\sum_c y_{i,c}^2-1}{n-1},\qquad\qquad \hat A_i=\sum_c\phat_{i,c}^{\,2}.
+\end{equation}
+The vote distribution therefore fixes an item's agreement, and a predicted distribution implies a predicted agreement
+$\hat A_i$, the probability that two independent draws from $\phat_i$ agree. For the example item,
+$P_i=(59\cdot58+18\cdot17+23\cdot22)/(100\cdot99)=\N{wi.P}$. Replacing the votes by predicted distributions in
+eq.~\eqref{eq:fleiss} gives a predicted $\hat\kappa$ for the dataset, to be compared with \N{ia.kappainf}, the same
+computation on the vote distributions (without the finite-crowd correction).
+
+\subsection{Evaluation measures}
+Distributions are compared with the Jensen--Shannon divergence in bits~\cite{lin1991},
+\begin{equation}\label{eq:jsd}
+  \JSD(y,\phat)=\tfrac12\KL(y\,\|\,m)+\tfrac12\KL(\phat\,\|\,m),\qquad m=\tfrac12(y+\phat),\qquad
+  \KL(p\,\|\,q)=\sum_c p_c\log_2\frac{p_c}{q_c},
+\end{equation}
+which is 0 for identical distributions (lower is better), symmetric, bounded by 1 and finite when a prediction
+contains zeros. Two easier-to-read measures complement it: the number of votes out of 100 that would have to move to
+turn $\phat$ into $y$, $V=50\sum_c|\phat_c-y_c|$, and the Spearman rank correlation $\rho(\hat A_i,P_i)$ between
+predicted and measured agreement, which shows whether a predictor orders items from most to least contested. Because 100 votes are themselves a sample, even a perfect
+predictor would not reach zero: a fresh group of 100 annotators would differ from the original votes by \N{floor}
+bits on average, and its per-item agreement would correlate with the original at $\rho=\N{ia.ceil}$.
+
+% ===================================================================================== 4
+\section{Methodology}
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[font=\small,
+  b/.style={draw, rectangle, align=center, inner sep=3pt, minimum height=0.75cm},
+  s/.style={draw, rectangle, align=center, inner sep=3pt, minimum height=0.75cm, fill=black!5},
+  a/.style={-{Latex[length=1.8mm]}, semithick}]
+\node[b, text width=1.65cm] (item) at (0,0) {item $i$\\ premise,\\ hypothesis};
+\node[b, text width=2.35cm, right=0.45cm of item] (llm) {5 frozen LLMs\\ $j=1,\dots,5$\\ (zero-shot prompt)};
+\node[b, text width=2.85cm, right=0.6cm of llm, yshift=1.0cm] (t1) {L1 answer $a_j\in\mathbb R^{3}$};
+\node[b, text width=2.85cm, right=0.6cm of llm] (t2) {L2 confidences $r_j\in\mathbb R^{3}$};
+\node[b, text width=2.85cm, right=0.6cm of llm, yshift=-1.0cm] (t3) {L3 hidden state $h_j\in\mathbb R^{d_j}$};
+\node[b, text width=1.75cm, right=0.4cm of t1] (p1) {standardise};
+\node[b, text width=1.75cm, right=0.4cm of t2] (p2) {standardise};
+\node[b, text width=1.75cm, right=0.4cm of t3] (p3) {standardise,\\ PCA to 64};
+\node[s, text width=1.35cm, right=0.4cm of p1] (c1) {$z\in\mathbb R^{15}$};
+\node[s, text width=1.35cm, right=0.4cm of p2] (c2) {$z\in\mathbb R^{15}$};
+\node[s, text width=1.35cm, right=0.4cm of p3] (c3) {$z\in\mathbb R^{320}$};
+\node[b, text width=2.85cm, right=0.65cm of c2] (rd) {reader\\ $\phat=\mathrm{softmax}(Wz+b)$};
+\node[b, text width=2.9cm, right=0.45cm of rd, align=left] (out) {$\JSD(y_i,\phat_i)$\\ $\hat A_i=\sum_c\phat_{i,c}^2$\\ router set $C(x_i)$};
+\draw[a] (item) -- (llm);
+\draw[a] (llm.east) -- ++(0.28,0) |- (t1.west);
+\draw[a] (llm.east) -- (t2.west);
+\draw[a] (llm.east) -- ++(0.28,0) |- (t3.west);
+\draw[a] (t1) -- (p1); \draw[a] (t2) -- (p2); \draw[a] (t3) -- (p3);
+\draw[a] (p1) -- (c1); \draw[a] (p2) -- (c2); \draw[a] (p3) -- (c3);
+\draw[a] (c1.east) -- ++(0.32,0) |- (rd.west);
+\draw[a] (c2) -- (rd);
+\draw[a] (c3.east) -- ++(0.32,0) |- (rd.west);
+\draw[a] (rd) -- (out);
+\node[above=0.02cm of c1, font=\footnotesize] {concatenate $j=1..5$};
+\node[above=0.02cm of t1, font=\footnotesize] {forward passes};
+\node[above=0.02cm of rd, font=\footnotesize, yshift=0.35cm] {trained};
+\end{tikzpicture}}
+\caption{System architecture with shapes per item ($d_j=3584$ for Qwen2.5-7B and Gemma-2-9B, 4096 for OLMo-2-7B,
+Mistral-7B and Granite-3.3-8B). One level at a time is passed to the same reader, the only trained part.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Three levels of access}
+Each model receives the premise and hypothesis in a zero-shot prompt (no solved examples) that asks for a line
+\texttt{LABEL:\,<label>} (Figure~\ref{fig:arch}). The answer position $t^*$ is the last token before the label word,
+i.e.\ the point at which the model chooses the label. A decoder LLM with $L$ layers keeps one vector per token and
+updates it in every layer, $h^{(\ell)}_t=h^{(\ell-1)}_t+\mathrm{Attn}^{(\ell)}(\cdot)_t+\mathrm{MLP}^{(\ell)}(\cdot)_t$.
+The next token is predicted from the last-layer vector through the unembedding matrix $U_j$, which has one row per
+token of the vocabulary $V_j$:
+\begin{equation}\label{eq:unembed}
+  q_j(w\mid\text{prefix})=\mathrm{softmax}(U_j h_j)_w,\qquad h_j=\mathrm{LN}\big(h^{(L)}_{t^*}\big)\in\mathbb R^{d_j},
+  \qquad U_j\in\mathbb R^{|V_j|\times d_j},
+\end{equation}
+where LN is the model's final layer normalisation. L1 comes from a greedy reply; L2 and L3 from one teacher-forced pass:
+\begin{equation}\label{eq:rungs}
+  \text{L1: }a_j=\mathrm{onehot}(\hat c_j)\in\{0,1\}^3,\qquad
+  \text{L2: }r_{j,c}=\ell_{j,c}-\log\textstyle\sum_{c'}e^{\ell_{j,c'}},\qquad
+  \text{L3: }h_j\in\mathbb R^{d_j},
+\end{equation}
+where $\hat c_j$ is the parsed label (if parsing fails, $\arg\max_c r_{j,c}$: 76 of \N{n.dev} items, for at least one
+model) and $\ell_{j,c}=\sum_{k}\log q_j(w_{c,k}\mid\text{prefix},w_{c,<k})$ is the log-probability of the whole label
+word $c$, 2--5 tokens long, after \texttt{LABEL:}. Only its first token is predicted from $h_j$:
+\begin{equation}\label{eq:l2l3}
+  \ell_{j,c}=\big(u_{j,c}^{\top}h_j-\log\textstyle\sum_{w}e^{\,u_{w}^{\top}h_j}\big)
+  +\textstyle\sum_{k\ge2}\log q_j(w_{c,k}\mid\text{prefix},w_{c,<k}).
+\end{equation}
+The bracket is a fixed function of $h_j$ (log-softmax of $U_jh_j$); the sum is scored at later positions, so L2 is not a function of L3 alone; L3 gives the reader the whole vector to learn its own directions. Two variants are also reported: the hidden state of a
+middle layer, $\ell=\mathrm{round}(2L/3)$, and ``two prompts'', in which the features from a second prompt (three
+solved examples, and the model writes its reasoning before the label) are concatenated with those of the first.
+
+\subsection{Preprocessing and concatenation}
+All preprocessing statistics are computed on the training items only (Section~\ref{sec:setup}). Each feature of
+model $j$ is standardised (mean 0, standard deviation 1) and clipped, and the L3 block is reduced by principal
+component analysis (PCA), which keeps the 64 directions along which the training items vary most:
+\begin{equation}\label{eq:pre}
+  \tilde x_j=\mathrm{clip}\Big(\frac{x_j-\mu_j}{\sigma_j},\pm10\Big),\qquad
+  z_j=V_j^{\top}\big(\tilde x_j-\bar{\tilde x}_j\big)\in\mathbb R^{64},\qquad
+  z=[z_1;z_2;z_3;z_4;z_5],
+\end{equation}
+where $V_j$ holds the 64 leading eigenvectors of the training covariance of $\tilde x_j$ (computed from the $n\times n$
+Gram matrix since $n<d_j$), and $[a;b]$ denotes concatenation, i.e.\ placing vectors end to end. For L1 and L2,
+$z_j=\tilde x_j$ and $z\in\mathbb R^{15}$; at L3, $z\in\mathbb R^{320}$. Standardisation is needed because the norms
+of raw hidden states differ between models by an order of magnitude (\N{wf.L3.normmin} to \N{wf.L3.normmax} on the
+item of Table~\ref{tab:worked}). PCA keeps \N{wf.L3.keptmin}--\N{wf.L3.keptmax} of each block's variance and reduces
+the number of reader parameters at L3 from \N{wf.L3.rawparam} to 963, which matters with only about 1,000 training
+items.
+
+\subsection{Reader and training}
+The reader is multinomial logistic regression. It computes one score per label, turns the three scores into
+probabilities with the softmax function, and is trained on the full vote distributions $y_i$ (soft targets) rather
+than on single labels:
+\begin{equation}\label{eq:reader}
+  s=Wz+b=\sum_{j=1}^{5}W_jz_j+b,\qquad \phat_c=\frac{e^{s_c}}{\sum_{c'}e^{s_{c'}}},\qquad
+  J(W,b)=-\frac1n\sum_{i=1}^n\sum_c y_{i,c}\ln\phat_{i,c}+\lambda\lVert W\rVert_2^2 ,
+\end{equation}
+where $W_j$ is the block of $W$ that multiplies model $j$'s features. Because $z$ is a concatenation, the score is a
+sum of one learned term per model, so the reader can weight reliable models more, which averaging would not allow.
+The cross-entropy equals $H(y)+\KL(y\,\|\,\phat)$, so $J$ is minimised by matching the vote distribution rather than
+the majority label. The gradients are the prediction error multiplied by the input:
+\begin{equation}\label{eq:grad}
+  \nabla_W J=\frac1n\sum_i(\phat_i-y_i)\,z_i^{\top}+2\lambda W,\qquad \nabla_b J=\frac1n\sum_i(\phat_i-y_i).
+\end{equation}
+$J$ is convex in $(W,b)$, so it has a single minimum, found with L-BFGS (an
+iterative quasi-Newton optimiser that uses the gradient and a curvature estimate from recent steps) starting from
+$W=0$, $b=0$, where every prediction is $(\frac13,\frac13,\frac13)$ and $J=\ln 3=1.0986$. The penalty
+$\lambda\in\{10^{-4},\dots,10\}$ is chosen by 4-fold cross-validation on the training items. A one-layer MLP reader
+(128 hidden units) serves as a robustness check.
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}lrrrrllrr@{}}
+\toprule
+Level & inputs & $\lambda$ & L-BFGS iter. & final $J$ & scores $s$ (E, N, C) & $\phat$ (E, N, C) & JSD & $\hat A$ \\
+\midrule
+100 annotators & & & & & & $0.59, 0.18, 0.23$ & -- & $P_i=\N{wi.P}$ \\
+L1 answers & \N{wf.L1.D} & \N{wf.L1.lam} & \N{wf.L1.nit} & \N{wf.L1.loss} & $\N{wf.L1.s}$ & $\N{wf.L1.p}$ & \N{wi.jsd.L1} & \N{wi.A.L1} \\
+L2 confidences & \N{wf.L2.D} & \N{wf.L2.lam} & \N{wf.L2.nit} & \N{wf.L2.loss} & $\N{wf.L2.s}$ & $\N{wf.L2.p}$ & \N{wi.jsd.L2} & \N{wi.A.L2} \\
+L3 hidden state & \N{wf.L3.D} & \N{wf.L3.lam} & \N{wf.L3.nit} & \N{wf.L3.loss} & $\N{wf.L3.s}$ & $\N{wf.L3.p}$ & \N{wi.jsd.L3} & \N{wi.A.L3} \\
+\bottomrule
+\end{tabular}
+\caption{Worked example for item \texttt{\N{wi.uid}}: ``\dots they squeezed about forty thousand people in there''
+$\to$ ``It doesn't hold many people.'' Each reader was trained on the \N{wf.ntrain} items of the other four folds
+(this item unseen). Inputs: length of $z$; L-BFGS runs from $J=\ln 3$ to the final training loss $J$
+(eq.~\ref{eq:reader}); $\hat A$: predicted agreement (eq.~\ref{eq:agree}).}
+\label{tab:worked}
+\end{table}
+
+\subsection{Worked example}
+In Table~\ref{tab:worked}, four models answer E and OLMo answers N. After one-hot encoding and standardisation (for
+Qwen, $\mu=(\N{wf.L1.mu.Q})$ and $\sigma=\sqrt{\mu(1-\mu)}=(\N{wf.L1.sd.Q})$), the concatenated L1 input is
+\begin{align*}
+  z=(&\N{wf.L1.xa}\ \mid\\ &\N{wf.L1.xb})\in\mathbb R^{15}.
+\end{align*}
+Qwen seldom answers E, so its E becomes \N{wf.L1.x1} and contributes $\N{wf.L1.x1}\times\N{wf.L1.w1}=\N{wf.L1.xw1}$
+to $s_E$. Summing the fifteen terms and the bias gives $s=(\N{wf.L1.s})$, $e^{s}=(\N{wf.L1.es})$ and
+$\phat=(\N{wf.L1.p})$: the reader does not copy the majority answer but leaves 30\% for N. The L2 and L3 readers
+apply the same equation to their own inputs. At L2, Qwen's written E turns out to be a near tie (label probabilities
+\N{wf.L2.prob.Q}). On this item L3 is over-confident in E; L3 is more accurate on average, not on every item.
+
+\subsection{Baselines and disagreement router}
+Untrained baselines are the training-fold mean distribution (constant prior), the share of the five models answering
+each label, and the average of their label probabilities, also with one fitted temperature, $\phat_c\propto\exp(\ell_c/T)$~\cite{guo2017}.
+The encoder baselines use RoBERTa-large-MNLI~\cite{liu2019} as released, with Monte Carlo dropout~\cite{gal2016,zhou2022},
+with a temperature, and fine-tuned on the vote distributions~\cite{meissner2021} (AdamW, learning rate $10^{-5}$,
+5 epochs, early stopping, same folds).
+
+The router decides how much human effort an item needs. It builds a set of plausible labels with adaptive conformal
+prediction~\cite{romano2020}:
+\begin{equation}\label{eq:aps}
+  s(x,c)=\sum_{c':\ \phat_{c'}>\phat_c}\phat_{c'},\qquad
+  \hat q=s_{(\lceil (m+1)(1-\alpha)\rceil)},\qquad
+  C(x)=\{c:\ s(x,c)\le\hat q\}\cup\{\arg\max_c\phat_c\}.
+\end{equation}
+The score $s(x,c)$ is the probability that the reader puts on labels ranked above $c$, so a label joins the set when
+little probability lies above it, and an item whose top label is weak receives a larger set. The threshold $\hat q$ is
+taken from $m$ calibration items, as the $\lceil (m+1)(1-\alpha)\rceil$-th smallest score of their plurality label
+(the label chosen by most of the 100 annotators). If calibration and new items are exchangeable, the set contains
+the plurality label with probability at least $1-\alpha$; we use $\alpha=0.10$. An item with one label in its set is
+labelled automatically, two labels send it to 3 annotators, and three labels to 10.
+
+% ===================================================================================== 5
+\section{Experimental Setup}\label{sec:setup}
+The \N{n.total} ChaosNLI-MNLI items are split into \N{n.dev} development items, \N{n.test} test items and
+\N{n.exemplar} prompt exemplars. Results are computed on the development items by cross-fitting: the items are
+divided into 5 folds, each predicted by a reader trained on the other four, with items sharing a premise kept in the
+same fold (\N{n.premises} premises). This is repeated with three fold assignments, and each item's loss is averaged
+over its three predictions. Test labels are stored encrypted and
+are opened once by a single evaluation script. No model has been scored on the test split; aggregate descriptive
+statistics over all \N{n.total} items, including test items' human labels, were computed in Phase~1 and in the audit
+scripts. The development results are therefore exploratory.
+
+Two readers are compared item by item through $d_i=\JSD^{(1)}_i-\JSD^{(2)}_i$; their mean $\Delta=\bar d$ is positive
+when the second reader is better. The 95\% confidence interval of $\Delta$ is obtained by resampling premises with
+replacement (10{,}000 bootstrap resamples), and the $p$-value by randomly flipping the signs of the $d_i$ (20{,}000
+permutations), with Holm correction~\cite{holm1979}; differences below 0.004 bits are treated as negligible.
+
+% ===================================================================================== 6
+\section{Results and Discussion}\label{sec:results}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}
+\begin{axis}[name=left, xbar, width=0.44\textwidth, height=5.0cm, bar width=5.5pt, xmin=0, xmax=0.215,
+  ytick={0,...,10}, yticklabels/.expand once=\mainlabels, yticklabel style={font=\scriptsize}, y dir=reverse,
+  xticklabel style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=2},
+  scaled x ticks=false, xtick={0,0.05,0.1,0.15,0.2},
+  xlabel={(a) JSD to the human distribution (bits), lower is better}, xlabel style={font=\small},
+  enlarge y limits=0.06, nodes near coords, nodes near coords style={font=\tiny,
+  /pgf/number format/fixed,/pgf/number format/fixed zerofill,/pgf/number format/precision=4},
+  every node near coord/.append style={anchor=west}]
+\addplot[fill=cun, draw=none, bar shift=0pt] table[x=jsd, y=idx, discard if not={kind}{0}] {generated/main_bars.dat};
+\addplot[fill=cenc, draw=none, bar shift=0pt] table[x=jsd, y=idx, discard if not={kind}{1}] {generated/main_bars.dat};
+\addplot[fill=clad, draw=none, bar shift=0pt] table[x=jsd, y=idx, discard if not={kind}{2}] {generated/main_bars.dat};
+\end{axis}
+\begin{axis}[at={(left.outer east)}, anchor=outer west, xshift=0.1cm, xbar, width=0.36\textwidth, height=5.0cm,
+  bar width=5.5pt, xmin=0, xmax=1, ytick={0,...,10}, yticklabels={}, y dir=reverse,
+  xticklabel style={font=\scriptsize}, xtick={0,0.25,0.5,0.75,1},
+  xlabel={(b) Spearman $\rho(\hat A_i,P_i)$, higher is better}, xlabel style={font=\small}, enlarge y limits=0.06]
+\addplot[fill=cun, draw=none, bar shift=0pt] table[x=rho, y=idx, discard if not={kind}{0}] {generated/main_bars.dat};
+\addplot[fill=cenc, draw=none, bar shift=0pt] table[x=rho, y=idx, discard if not={kind}{1}] {generated/main_bars.dat};
+\addplot[fill=clad, draw=none, bar shift=0pt] table[x=rho, y=idx, discard if not={kind}{2}] {generated/main_bars.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Prediction of (a) the vote distribution and (b) per-item agreement on the \N{n.dev} development items.
+Grey: untrained baselines; pink: RoBERTa-large-MNLI; blue: five LLMs with the linear reader.}
+\label{fig:main}
+\end{figure}
+
+\begin{table}[t]
+\centering\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}lrrlrl@{}}
+\toprule
+Comparison (first $\to$ second) & $\Delta$JSD (bits) & 95\% CI & Holm $p$ & $\Delta\rho(\hat A,P)$ & 95\% CI \\
+\midrule
+L1 answers $\to$ L2 confidences & \N{d.L1L2} & \N{ci.L1L2} & \N{holm.L1L2} & \N{ia.d.L1L2} & \N{ia.dci.L1L2} \\
+L2 confidences $\to$ L3 hidden state & \N{d.L2L3} & \N{ci.L2L3} & \N{holm.L2L3} & \N{ia.d.L2L3} & \N{ia.dci.L2L3} \\
+L2 with two prompts $\to$ L3 (one prompt) & \N{d.L2ACL3} & \N{ci.L2ACL3} & \N{holm.L2ACL3} & \N{ia.d.L2ACL3} & \N{ia.dci.L2ACL3} \\
+RoBERTa fine-tuned $\to$ L2 & \N{d.ftL2} & \N{ci.ftL2} & \N{holm.ftL2} & \N{ia.d.encftL2} & \N{ia.dci.encftL2} \\
+RoBERTa fine-tuned $\to$ L3 & \N{d.ftL3} & \N{ci.ftL3} & \N{holm.ftL3} & \N{ia.d.encftL3} & \N{ia.dci.encftL3} \\
+\quad on the most contested third & \N{terc.ftL3.2} & \N{tercci.ftL3.2} & & & \\
+\quad on the least contested third & \N{terc.ftL3.0} & \N{tercci.ftL3.0} & & & \\
+\bottomrule
+\end{tabular}
+\caption{Paired comparisons on the \N{n.dev} development items; positive values mean the second reader is better.
+$\Delta$JSD: mean reduction in JSD; $\Delta\rho$: increase in the agreement correlation; Holm $p$: corrected
+$p$-value. The last two rows split the items into thirds by how much their annotators disagree.}
+\label{tab:steps}
+\end{table}
+
+\subsection{Predicting the vote distribution}
+Each deeper level of access improves the prediction, by a smaller amount each time (Figure~\ref{fig:main}a,
+Table~\ref{tab:steps}). With the same reader, moving from answers to confidences lowers JSD by \N{d.L1L2} bits and
+moving from confidences to the hidden state by a further \N{d.L2L3}, from \N{votes.L2} to \N{votes.L3} misplaced votes
+out of 100; both steps exceed the 0.004-bit threshold. L3 from one prompt is also better than L2 from two prompts,
+and a middle layer instead of the last changes JSD by only \N{d.L3mid}. The MLP reader gives the same ordering
+(L2$\to$L3: \N{d.mlpL2L3}). Two controls show that the gain requires the hidden state of the same item: with the vote
+distributions randomly reassigned to other items, the L3 reader is no better than the constant prior (\N{jsd.shufL3}
+against \N{jsd.const}), and adding 320 hidden-state features of other items makes L2 worse (\N{jsd.L2} to \N{jsd.padL2}).
+Fine-tuning RoBERTa-large-MNLI on the votes improves it from \N{jsd.enc0} to \N{jsd.encft}, level with L2 and behind
+L3. The gap between RoBERTa and L3 is \N{terc.ftL3.0} on the least contested third of items and \N{terc.ftL3.2} on the
+most contested third; against L2 the pattern reverses (L2$\to$L3: 0.0074 and 0.0029 bits).
+
+\subsection{Predicting annotator agreement}
+The same ordering holds for per-item agreement (Figure~\ref{fig:main}b): the rank correlation between predicted and
+measured agreement rises from \N{ia.rho.L1} (L1) to \N{ia.rho.L2} (L2) to \N{ia.rho.L3} (L3), and to \N{ia.rho.L3AC}
+with two prompts. The fine-tuned encoder reaches \N{ia.rho.encft}: lower than L3 (the 95\% interval of the
+difference excludes zero) and not significantly different from L2; counting the five models' answers gives
+\N{ia.rho.voteA}. All predictors remain far below the \N{ia.ceil} of a fresh group of annotators (Section~3.2). For the
+whole dataset the trained readers imply $\hat\kappa=\N{ia.khat.L1}$--$\N{ia.khat.L3}$ against \N{ia.kappainf}, slightly
+too much disagreement, while the share of LLM answers (\N{ia.khat.voteA}) and RoBERTa as released (\N{ia.khat.enc0})
+imply far too much agreement.
+
+Treated as annotators, the LLMs' written answers agree with a randomly chosen human \N{ia.agreemin}--\N{ia.agreemax}
+of the time, as often as another human does (\N{ia.hagree}); their Cohen's $\kappa$ (chance-corrected agreement
+between two annotators~\cite{cohen1960}) with the plurality label ranges from \N{ia.ck.M} (Mistral) to \N{ia.ck.G}
+(Gemma). Among themselves the five models agree about as much as humans do
+(Fleiss' $\kappa=\N{ia.kllm}$ against \N{ia.kappa}), but on different items: the rank correlation between model--model
+and human--human agreement per item is only \N{ia.rhollm} \N{ia.rhollmci}. LLM disagreement is thus a weak signal of
+human disagreement, and the mapping must be learned from human votes, as the reader does.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}[t]{0.46\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=3.9cm, xmin=0.7, xmax=5.3, xtick={1,2,3,4,5},
+  xlabel={number of LLMs}, ylabel={JSD (bits)}, label style={font=\scriptsize}, tick label style={font=\tiny},
+  scaled y ticks=false, yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=2},
+  legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, inner sep=1pt}]
+\addplot[cN, thick, mark=*, mark size=1.2pt] table[x=k, y=mean] {generated/panel_L1.dat};
+\addplot[cC, thick, mark=*, mark size=1.2pt] table[x=k, y=mean] {generated/panel_L2.dat};
+\addplot[cE, thick, mark=*, mark size=1.2pt] table[x=k, y=mean] {generated/panel_L3.dat};
+\addplot[cenc, dashed, domain=0.7:5.3, samples=2] {\N{jsd.encft}};
+\legend{L1, L2, L3, RoBERTa-FT}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}\hfill
+\begin{subfigure}[t]{0.46\textwidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=3.9cm, xmin=0, xmax=5.4, ymin=15, ymax=37, xtick={0,1,2,3,4,5},
+  xlabel={annotators per item}, ylabel={label error (\%)}, label style={font=\scriptsize},
+  tick label style={font=\tiny}, legend style={font=\tiny, at={(0.98,0.98)}, anchor=north east, inner sep=1pt}]
+\addplot[cE, thick, mark=*, mark size=1.2pt] table[x=cost, y=router] {generated/router_budget.dat};
+\addplot[cE, dashed, mark=o, mark size=1.2pt] table[x=cost, y=shuffled] {generated/router_budget.dat};
+\addplot[black, only marks, mark=square*, mark size=1.6pt] table[x=k, y=err] {generated/router_fixed.dat};
+\legend{router (L3), same budget at random, $k$ annotators each}
+\end{axis}
+\end{tikzpicture}
+\end{subfigure}
+\caption{(a) JSD as models are added (mean over all subsets of each size); dashed: fine-tuned RoBERTa. (b) Label
+error against annotators per item; router points for $\alpha$ from 0.40 (left) to 0.05; squares: $k$ annotators each.}
+\label{fig:extra}
+\end{figure}
+
+\subsection{Number of models and disagreement router}
+One model's hidden state is worth five models' label confidences: Qwen2.5-7B alone at L3 scores \N{jsd.L3singleQ},
+level with all five models at L2 (\N{jsd.L2}; $\Delta=\N{d.kQ}$ \N{ci.kQ}), and each added model helps less than the
+previous one (Figure~\ref{fig:extra}a).
+
+For the router with the L3 reader at $\alpha=\N{rt.alpha}$, the label set contains the plurality label for
+\N{rt.cov.L3.exPl.10} of items (the guarantee requires at least 0.90), and \N{rt.auto.L3} of items receive a single
+label and are labelled automatically, against \N{rt.auto.L2} with L2 and \N{rt.auto.encft} with the fine-tuned
+encoder. Ranking items by the entropy of the prediction, $H(\phat)=-\sum_c\phat_c\log_2\phat_c$, finds the most
+contested third of items with an area under the ROC curve of \N{rt.auroc.L3} (0.5 is chance). In a simulation where
+an item sent to $k$ annotators receives $k$ of its 100 real votes (Figure~\ref{fig:extra}b), the router reaches
+\N{rt.err.L3} label error with \N{rt.cost.L3} annotators per item, the same as five annotators on every item
+(\N{rt.fixed.L3.5}); the same budget spent on random items gives \N{rt.L3err.shuffled.10}. The guarantee holds on
+average, not for every item: the item of Table~\ref{tab:worked} is contested but is labelled automatically (as E).
+
+% ===================================================================================== 7
+\section{Conclusion and Future Work}
+Frozen LLMs can predict where human annotators will disagree, and the accuracy depends on how deeply they are read.
+With a fixed linear reader, predictions improve from written answers to label confidences to hidden states, both for
+the vote distribution and for per-item agreement. With as many inputs as L2 (3 PCA components per model), L3 still
+gains 0.0015 bits (95\% CI 0.0007--0.0024), a quarter of the full gain, and 45\% of the full gain lies in how the
+minority votes split. Reading the hidden state lets frozen LLMs outperform a RoBERTa
+model fine-tuned on the same votes, mainly on the most contested items. The results are exploratory and come from
+one dataset and mainly one prompt; the effects are small in absolute terms (about one vote in a hundred for
+L2$\to$L3), and the agreement results derive from the same votes. Future work: one scoring of the sealed test split,
+full next-token distributions and all layers, stated label shares~\cite{ni2025,meister2025}, and ChaosNLI-SNLI.
+
+{\small\paragraph{AI use disclosure statement.} AI coding assistants (Claude Code; Codex as reviewer) wrote most of
+the code, documentation and report drafts from task cards the authors approved. The authors directed and checked the
+work and answer for every claim; \texttt{verify/v03\_headline.py} re-derives the headline numbers independently.\par}
+
+% ===================================================================================== references
+\footnotesize
+\begin{multicols}{2}
+\raggedright
+\renewcommand{\refname}{\normalsize References}
+\begin{thebibliography}{99}\setlength\itemsep{0pt}\setlength\parsep{0pt}
+\bibitem{alain2016} G.~Alain and Y.~Bengio. Understanding intermediate layers using linear classifier probes. arXiv:1610.01644, 2016.
+\bibitem{artstein2008} R.~Artstein and M.~Poesio. Inter-coder agreement for computational linguistics. \emph{Computational Linguistics}, 34(4):555--596, 2008.
+\bibitem{cohen1960} J.~Cohen. A coefficient of agreement for nominal scales. \emph{Educational and Psychological Measurement}, 20(1):37--46, 1960.
+\bibitem{fleiss1971} J.~L.~Fleiss. Measuring nominal scale agreement among many raters. \emph{Psychological Bulletin}, 76(5):378--382, 1971.
+\bibitem{gal2016} Y.~Gal and Z.~Ghahramani. Dropout as a Bayesian approximation: representing model uncertainty in deep learning. In \emph{Proc.\ ICML}, 2016.
+\bibitem{guo2017} C.~Guo, G.~Pleiss, Y.~Sun and K.~Q.~Weinberger. On calibration of modern neural networks. In \emph{Proc.\ ICML}, 2017.
+\bibitem{hayes2007} A.~F.~Hayes and K.~Krippendorff. Answering the call for a standard reliability measure for coding data. \emph{Communication Methods and Measures}, 1(1):77--89, 2007.
+\bibitem{hewitt2019} J.~Hewitt and P.~Liang. Designing and interpreting probes with control tasks. In \emph{Proc.\ EMNLP-IJCNLP}, 2019.
+\bibitem{holm1979} S.~Holm. A simple sequentially rejective multiple test procedure. \emph{Scandinavian Journal of Statistics}, 6(2):65--70, 1979.
+\bibitem{landis1977} J.~R.~Landis and G.~G.~Koch. The measurement of observer agreement for categorical data. \emph{Biometrics}, 33(1):159--174, 1977.
+\bibitem{lee2023} N.~Lee, N.~M.~An and J.~Thorne. Can large language models capture dissenting human voices? In \emph{Proc.\ EMNLP}, 2023.
+\bibitem{lin1991} J.~Lin. Divergence measures based on the Shannon entropy. \emph{IEEE Trans.\ Information Theory}, 37(1):145--151, 1991.
+\bibitem{liu2019} Y.~Liu et al. RoBERTa: a robustly optimized BERT pretraining approach. arXiv:1907.11692, 2019.
+\bibitem{lyu2026} C.~Lyu, P.~Do and G.~Pergola. Human-Residual Steering: aligning frozen LLM judges with human judgment distributions. arXiv:2610.37868, 2026.
+\bibitem{meissner2021} J.~M.~Meissner, N.~Thumwanit, S.~Sugawara and A.~Aizawa. Embracing ambiguity: shifting the training target of NLI models. In \emph{Proc.\ ACL}, 2021.
+\bibitem{meister2025} N.~Meister, C.~Guestrin and T.~Hashimoto. Benchmarking distributional alignment of large language models. In \emph{Proc.\ NAACL}, 2025.
+\bibitem{ni2025} J.~Ni, Y.~Fan, V.~Zouhar, D.~Rooein, A.~Hoyle, M.~Sachan, M.~Leippold, D.~Hovy and E.~Ash. Can reasoning help large language models capture human annotator disagreement? arXiv:2506.19467, 2025.
+\bibitem{nie2020} Y.~Nie, X.~Zhou and M.~Bansal. What can we learn from collective human opinions on natural language inference data? In \emph{Proc.\ EMNLP}, 2020.
+\bibitem{pavlick2019} E.~Pavlick and T.~Kwiatkowski. Inherent disagreements in human textual inferences. \emph{Transactions of the ACL}, 7:677--694, 2019.
+\bibitem{plank2022} B.~Plank. The ``problem'' of human label variation: on ground truth in data, modeling and evaluation. In \emph{Proc.\ EMNLP}, 2022.
+\bibitem{romano2020} Y.~Romano, M.~Sesia and E.~J.~Cand\`es. Classification with valid and adaptive coverage. In \emph{Proc.\ NeurIPS}, 2020.
+\bibitem{uma2021} A.~N.~Uma, T.~Fornaciari, D.~Hovy, S.~Paun, B.~Plank and M.~Poesio. Learning from disagreement: a survey. \emph{Journal of Artificial Intelligence Research}, 72:1385--1470, 2021.
+\bibitem{zhou2022} X.~Zhou, Y.~Nie and M.~Bansal. Distributed NLI: learning to predict human opinion distributions for language reasoning. In \emph{Findings of ACL}, 2022.
+\end{thebibliography}
+\end{multicols}
+\end{document}

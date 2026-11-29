@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrowdPool Explorer</title>
+<style>
+:root {
+  --bg: #ffffff; --fg: #1b1b1b; --muted: #5f6368; --line: #d9d9d9; --soft: #f4f5f7; --accent: #0b5cad;
+  --E: #0072B2; --N: #009E73; --C: #D55E00; --hi: #fff5cc;
+  --untrained: #9a9a9a; --encoder: #CC79A7; --ladder: #0072B2;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--fg);
+  font: 14px/1.45 "Segoe UI", Helvetica, Arial, sans-serif; }
+header { display: flex; align-items: baseline; gap: 18px; padding: 10px 16px; border-bottom: 1px solid var(--line);
+  flex-wrap: wrap; }
+header h1 { font-size: 17px; margin: 0; }
+header .sub { color: var(--muted); font-size: 12.5px; }
+nav { display: flex; gap: 2px; margin-left: auto; }
+nav button { border: 1px solid var(--line); background: var(--soft); padding: 5px 12px; cursor: pointer; font: inherit; }
+nav button.on { background: var(--fg); color: #fff; border-color: var(--fg); }
+main { padding: 0; }
+section.tab { display: none; }
+section.tab.on { display: block; }
+.num { font-variant-numeric: tabular-nums; font-family: Consolas, "Cascadia Mono", Menlo, monospace; font-size: 12.5px; }
+table { border-collapse: collapse; }
+th, td { padding: 3px 8px; border-bottom: 1px solid #eee; text-align: right; white-space: nowrap; }
+th { font-weight: 600; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+td.l, th.l { text-align: left; }
+tr.main td { background: var(--hi); }
+.note { color: var(--muted); font-size: 12px; max-width: 980px; }
+.box { border: 1px solid var(--line); padding: 10px 12px; margin: 0 0 12px; overflow-x: auto; }
+.box h3 { margin: 0 0 6px; font-size: 13.5px; }
+.lab-E { color: var(--E); font-weight: 600; } .lab-N { color: var(--N); font-weight: 600; } .lab-C { color: var(--C); font-weight: 600; }
+
+/* item view */
+#items { display: grid; grid-template-columns: 340px minmax(0, 1fr); height: calc(100vh - 52px); }
+#list-pane { border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+#filters { padding: 8px; border-bottom: 1px solid var(--line); display: grid; gap: 6px; }
+#filters input, #filters select { font: inherit; padding: 4px 6px; width: 100%; border: 1px solid #bbb; }
+#filters .row { display: flex; gap: 6px; }
+#count { color: var(--muted); font-size: 12px; }
+#list { overflow-y: auto; flex: 1; }
+.it { padding: 5px 8px; border-bottom: 1px solid #f0f0f0; cursor: pointer; display: grid;
+  grid-template-columns: 1fr 58px; gap: 2px 8px; }
+.it:hover { background: var(--soft); }
+.it.sel { background: #e7f0fb; }
+.it .hyp { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; grid-column: 1 / 3; }
+.it .meta { font-size: 11px; color: var(--muted); }
+.bar { display: flex; height: 7px; width: 100%; margin-top: 2px; }
+.bar span { display: block; height: 100%; }
+.badge { font-size: 10.5px; padding: 0 5px; border: 1px solid; border-radius: 2px; justify-self: end; align-self: center; }
+.badge.auto { color: #2d6a2d; border-color: #8bbf8b; }
+.badge.ann { color: #8a4b00; border-color: #e0a860; }
+#detail { overflow-y: auto; padding: 12px 16px 40px; min-width: 0; }
+.texts { display: grid; grid-template-columns: 86px 1fr; gap: 4px 10px; margin: 6px 0 12px; max-width: 1050px; }
+.texts .k { color: var(--muted); font-size: 12px; padding-top: 1px; }
+.texts .v { font-size: 14.5px; }
+.cols { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.split-big { display: flex; height: 22px; width: 340px; border: 1px solid #999; }
+.split-big span { color: #fff; font-size: 11.5px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.legend-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+.hbar { position: relative; height: 10px; background: #eee; width: 180px; display: inline-block; vertical-align: middle; }
+.hbar i { position: absolute; left: 0; top: 0; bottom: 0; background: #555; }
+.decision { font-size: 15px; font-weight: 600; margin: 6px 0; }
+.decision.auto { color: #2d6a2d; } .decision.ann { color: #8a4b00; }
+svg text { font-family: "Segoe UI", Helvetica, Arial, sans-serif; }
+.chartwrap { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; padding: 14px 16px; }
+.pad { padding: 14px 16px; }
+code { font-family: Consolas, Menlo, monospace; font-size: 12px; background: var(--soft); padding: 0 3px; }
+.eq { font-family: "Cambria Math", "Times New Roman", serif; font-size: 15px; margin: 4px 0 4px 16px; }
+.eqn { color: var(--muted); font-family: inherit; font-size: 12px; margin-left: 10px; }
+label.tog { font-size: 12px; margin-right: 10px; white-space: nowrap; cursor: pointer; }
+@media (max-width: 860px) {
+  #items { grid-template-columns: 1fr; height: auto; }
+  #list { max-height: 40vh; }
+}
+@media print { nav, #list-pane { display: none; } #items { display: block; height: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>CrowdPool explorer</h1>
+  <span class="sub" id="hdr-sub"></span>
+  <nav id="nav">
+    <button data-tab="items" class="on">Items</button>
+    <button data-tab="ladder">Ladder</button>
+    <button data-tab="panel">Panel size</button>
+    <button data-tab="router">Router</button>
+    <button data-tab="method">Method</button>
+  </nav>
+</header>
+<main>
+<section class="tab on" id="tab-items">
+  <div id="items">
+    <div id="list-pane">
+      <div id="filters">
+        <input id="q" placeholder="search premise, hypothesis or uid">
+        <div class="row">
+          <select id="f-terc">
+            <option value="">all items</option>
+            <option value="0">low human disagreement</option>
+            <option value="1">mid</option>
+            <option value="2">high (contested)</option>
+          </select>
+          <select id="f-route">
+            <option value="">any route (L3)</option>
+            <option value="auto">auto-labelled</option>
+            <option value="ann">sent to people</option>
+          </select>
+        </div>
+        <select id="sort">
+          <option value="uid">sort: uid</option>
+          <option value="Hdesc">human entropy, high first</option>
+          <option value="Hasc">human entropy, low first</option>
+          <option value="L3jsd">L3 JSD, worst first</option>
+          <option value="gap">L3 better than L2 by most</option>
+          <option value="gapneg">L3 worse than L2 by most</option>
+          <option value="encgap">L3 better than fine-tuned RoBERTa by most</option>
+        </select>
+        <div id="count"></div>
+      </div>
+      <div id="list"></div>
+    </div>
+    <div id="detail"></div>
+  </div>
+</section>
+<section class="tab" id="tab-ladder"><div class="chartwrap" id="ladder"></div></section>
+<section class="tab" id="tab-panel"><div class="chartwrap" id="panel"></div></section>
+<section class="tab" id="tab-router"><div class="chartwrap" id="router"></div></section>
+<section class="tab" id="tab-method"><div class="pad" id="method"></div></section>
+</main>
+<script id="data" type="application/json">/*__DATA__*/null</script>
+<script>
+"use strict";
+const D = JSON.parse(document.getElementById("data").textContent);
+const LAB = ["E", "N", "C"], LABN = ["Entailment", "Neutral", "Contradiction"];
+const COL = { E: "#0072B2", N: "#009E73", C: "#D55E00" };
+const KINDCOL = { untrained: "#9a9a9a", encoder: "#CC79A7", ladder: "#0072B2" };
+const RCOL = { L3: "#0072B2", L2: "#D55E00", L1: "#009E73", encft: "#CC79A7", temp: "#E69F00", meanconf: "#56B4E9",
+  const: "#888888", enc0: "#e3b6d1", enct: "#b55b95", L2AC: "#f08a4b", L3AC: "#003e66" };
+const MODELCOL = ["#6a3d9a", "#b15928", "#1f78b4", "#33a02c", "#e31a1c"];
+const ROUTE_LABEL = { R4_A: "L3 last-layer state", R2_A: "L2 confidences", R1_A: "L1 answers",
+  enc_finetune: "RoBERTa fine-tuned", temp_A: "Mean confidence + temperature", meanconf_A: "Mean confidence", const: "Constant prior" };
+const ROUTE_KEY = { R4_A: "L3", R2_A: "L2", R1_A: "L1", enc_finetune: "encft", temp_A: "temp", meanconf_A: "meanconf", const: "const" };
+const byKey = Object.fromEntries(D.readings.map(r => [r.key, r]));
+const RT = D.router;
+const RTS = RT ? Object.fromEntries(RT.sources.map(s => [s.name, s])) : {};
+const el = (tag, attrs = {}, html = "") => { const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); e.innerHTML = html; return e; };
+const f3 = x => (x == null ? "-" : x.toFixed(3)), f4 = x => (x == null ? "-" : x.toFixed(4));
+const pct = (x, d = 1) => (x == null ? "-" : (100 * x).toFixed(d) + "%");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const H2 = p => -p.reduce((a, v) => a + (v > 0 ? v * Math.log2(v) : 0), 0);
+function jsd(p, y) {
+  const m = p.map((v, i) => 0.5 * (v + y[i]));
+  const kl = (a, b) => a.reduce((s, v, i) => s + (v > 0 ? v * Math.log2(v / b[i]) : 0), 0);
+  return Math.max(0, 0.5 * kl(p, m) + 0.5 * kl(y, m));
+}
+function scoresExcl(p) { return p.map(pc => p.reduce((s, v) => s + (v > pc ? v : 0), 0)); }
+function setFromBits(b) { return LAB.filter((_, i) => b & (1 << i)); }
+
+document.getElementById("hdr-sub").textContent =
+  `${D.n_items} development items (ChaosNLI-MNLI, 100 annotators each) · 5 frozen LLMs · predictions are held out (repeat 1 of 3, fold seed 11)`;
+
+// ------------------------------------------------------------------ tabs
+document.getElementById("nav").addEventListener("click", ev => {
+  const b = ev.target.closest("button"); if (!b) return;
+  showTab(b.dataset.tab);
+});
+function showTab(name) {
+  document.querySelectorAll("#nav button").forEach(x => x.classList.toggle("on", x.dataset.tab === name));
+  document.querySelectorAll("section.tab").forEach(x => x.classList.toggle("on", x.id === "tab-" + name));
+}
+
+// ------------------------------------------------------------------ simplex helpers
+const SQ3 = Math.sqrt(3) / 2;
+function simplexFrame(W, pad) {
+  const side = W - 2 * pad, h = side * SQ3;
+  const V = { E: [pad + side / 2, pad], N: [pad, pad + h], C: [pad + side, pad + h] };
+  const xy = p => [p[0] * V.E[0] + p[1] * V.N[0] + p[2] * V.C[0], p[0] * V.E[1] + p[1] * V.N[1] + p[2] * V.C[1]];
+  return { V, xy, H: h + 2 * pad };
+}
+function poly(pts, attrs) { return `<polygon points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" ${attrs}/>`; }
+function routerRegions(S, q) {
+  // exclusive score: one label iff top label p1 > q; three labels iff p1 + p2 <= q (every p_c >= 1 - q)
+  let out = "";
+  if (q == null || !isFinite(q)) return out;
+  if (q < 1) {
+    for (let c = 0; c < 3; c++) {
+      const a = [0, 0, 0]; a[c] = 1;
+      const b = [0, 0, 0], d = [0, 0, 0];
+      const o1 = (c + 1) % 3, o2 = (c + 2) % 3;
+      b[c] = q; b[o1] = 1 - q; d[c] = q; d[o2] = 1 - q;
+      out += poly([S.xy(a), S.xy(b), S.xy(d)], `fill="${COL[LAB[c]]}" fill-opacity="0.10" stroke="${COL[LAB[c]]}" stroke-opacity="0.5" stroke-dasharray="3 2"`);
+    }
+  }
+  if (q >= 2 / 3) {
+    const m = 1 - q, r = 1 - 2 * m;
+    out += poly([S.xy([r, m, m]), S.xy([m, r, m]), S.xy([m, m, r])], `fill="#777" fill-opacity="0.12" stroke="#777" stroke-dasharray="3 2"`);
+  }
+  return out;
+}
+function simplexBase(S) {
+  let s = poly([S.V.E, S.V.N, S.V.C], `fill="#fff" stroke="#444"`);
+  for (const t of [0.25, 0.5, 0.75]) {          // grid lines p_c = t
+    for (let c = 0; c < 3; c++) {
+      const a = [0, 0, 0], b = [0, 0, 0]; a[c] = t; b[c] = t;
+      a[(c + 1) % 3] = 1 - t; b[(c + 2) % 3] = 1 - t;
+      const A = S.xy(a), B = S.xy(b);
+      s += `<line x1="${A[0].toFixed(1)}" y1="${A[1].toFixed(1)}" x2="${B[0].toFixed(1)}" y2="${B[1].toFixed(1)}" stroke="#eee"/>`;
+    }
+  }
+  s += `<text x="${S.V.E[0]}" y="${S.V.E[1] - 6}" text-anchor="middle" font-size="12" fill="${COL.E}" font-weight="600">E</text>`;
+  s += `<text x="${S.V.N[0] - 4}" y="${S.V.N[1] + 14}" text-anchor="middle" font-size="12" fill="${COL.N}" font-weight="600">N</text>`;
+  s += `<text x="${S.V.C[0] + 4}" y="${S.V.C[1] + 14}" text-anchor="middle" font-size="12" fill="${COL.C}" font-weight="600">C</text>`;
+  const c = S.xy([1 / 3, 1 / 3, 1 / 3]);
+  s += `<circle cx="${c[0]}" cy="${c[1]}" r="1.6" fill="#999"/>`;
+  return s;
+}
+
+// ------------------------------------------------------------------ item list
+const ITEMS = D.items;
+const listEl = document.getElementById("list");
+let shown = [], current = null;
+function routeOf(it) { return it.rt && it.rt.R4_A ? (it.rt.R4_A[2] === 0 ? "auto" : "ann") : ""; }
+ITEMS.forEach((it, i) => {
+  const row = el("div", { class: "it", "data-i": i });
+  const r = routeOf(it);
+  row.innerHTML = `<div class="hyp">${esc(it.h)}</div>
+    <div><div class="meta num">${it.u} · H ${it.H.toFixed(2)} · ${it.y.join("/")}</div>
+    <div class="bar">${it.y.map((v, j) => `<span style="width:${v}%;background:${COL[LAB[j]]}"></span>`).join("")}</div></div>
+    ${r ? `<span class="badge ${r}">${r === "auto" ? "auto" : (it.rt.R4_A[2] + " ann.")}</span>` : "<span></span>"}`;
+  it._row = row;
+  it._text = (it.u + " " + it.p + " " + it.h).toLowerCase();
+  listEl.appendChild(row);
+});
+listEl.addEventListener("click", ev => { const r = ev.target.closest(".it"); if (r) select(+r.dataset.i); });
+function sortKey(it, mode) {
+  const r = it.r;
+  switch (mode) {
+    case "Hdesc": return -it.H; case "Hasc": return it.H;
+    case "L3jsd": return r.L3 ? -r.L3[3] : 0;
+    case "gap": return r.L3 && r.L2 ? -(r.L2[3] - r.L3[3]) : 0;
+    case "gapneg": return r.L3 && r.L2 ? (r.L2[3] - r.L3[3]) : 0;
+    case "encgap": return r.L3 && r.encft ? -(r.encft[3] - r.L3[3]) : 0;
+    default: return it.u;
+  }
+}
+function applyFilters() {
+  const q = document.getElementById("q").value.trim().toLowerCase();
+  const t = document.getElementById("f-terc").value, rt = document.getElementById("f-route").value;
+  const mode = document.getElementById("sort").value;
+  shown = ITEMS.map((it, i) => i).filter(i => {
+    const it = ITEMS[i];
+    return (!q || it._text.includes(q)) && (t === "" || it.t === +t) && (rt === "" || routeOf(it) === rt);
+  });
+  shown.sort((a, b) => { const x = sortKey(ITEMS[a], mode), y = sortKey(ITEMS[b], mode);
+    return x < y ? -1 : x > y ? 1 : (ITEMS[a].u < ITEMS[b].u ? -1 : 1); });
+  const frag = document.createDocumentFragment();
+  ITEMS.forEach(it => { it._row.style.display = "none"; });
+  shown.forEach(i => { ITEMS[i]._row.style.display = ""; frag.appendChild(ITEMS[i]._row); });
+  listEl.appendChild(frag);
+  document.getElementById("count").textContent = `${shown.length} of ${ITEMS.length} items`;
+}
+["q", "f-terc", "f-route", "sort"].forEach(id => document.getElementById(id).addEventListener("input", applyFilters));
+document.addEventListener("keydown", ev => {
+  if (!document.getElementById("tab-items").classList.contains("on") || ev.target.tagName === "INPUT") return;
+  if (ev.key !== "ArrowDown" && ev.key !== "ArrowUp") return;
+  const pos = shown.indexOf(current); if (pos < 0) return;
+  const nxt = shown[Math.min(shown.length - 1, Math.max(0, pos + (ev.key === "ArrowDown" ? 1 : -1)))];
+  select(nxt); ITEMS[nxt]._row.scrollIntoView({ block: "nearest" }); ev.preventDefault();
+});
+
+// ------------------------------------------------------------------ item detail
+const visible = new Set(["L3", "L2", "encft", "meanconf"]);
+let showModels = true;
+function select(i) {
+  if (current != null) ITEMS[current]._row.classList.remove("sel");
+  current = i; const it = ITEMS[i]; it._row.classList.add("sel");
+  history.replaceState(null, "", "#item=" + it.u);
+  renderItem(it);
+}
+function renderItem(it) {
+  const y = it.y.map(v => v / 100);
+  const terc = ["low", "mid", "high (contested)"][it.t];
+  let h = `<div class="note num">item ${it.u} · fold ${it.f + 1} of 5 in repeat 1 · human disagreement tercile: ${terc}</div>
+  <div class="texts"><div class="k">Premise</div><div class="v">${esc(it.p)}</div>
+  <div class="k">Hypothesis</div><div class="v"><b>${esc(it.h)}</b></div>
+  <div class="k">100 people</div><div class="v"><div class="split-big">${it.y.map((v, j) =>
+      `<span style="width:${v}%;background:${COL[LAB[j]]}">${v >= 7 ? LAB[j] + " " + v : ""}</span>`).join("")}</div>
+    <span class="note num">E ${it.y[0]} · N ${it.y[1]} · C ${it.y[2]} &nbsp; H(y) = ${it.H.toFixed(3)} bits (max 1.585)</span></div></div>
+  <div class="cols"><div><svg id="simplex" width="400" height="380"></svg><div id="toggles" style="max-width:400px"></div></div>
+  <div style="flex:1 1 520px;min-width:0">`;
+  // LLM table
+  h += `<div class="box"><h3>Five frozen LLMs, prompt A (L1 answer, L2 label confidence)</h3><table><tr><th class="l">Model</th><th>answer</th><th>E</th><th>N</th><th>C</th><th>JSD to people</th></tr>`;
+  h += `<tr><td class="l">100 annotators</td><td></td>${it.y.map(v => `<td class="num">${v.toFixed(1)}</td>`).join("")}<td class="num">target</td></tr>`;
+  it.m.forEach((m, j) => {
+    const p = m.slice(1);
+    h += `<tr><td class="l"><span class="legend-dot" style="background:${MODELCOL[j]}"></span>${D.models[j]}</td>
+      <td class="lab-${LAB[m[0]]}">${LABN[m[0]]}</td>${p.map(v => `<td class="num">${(100 * v).toFixed(1)}</td>`).join("")}
+      <td class="num">${f4(jsd(p, y))}</td></tr>`;
+  });
+  h += `</table></div>`;
+  // readings table
+  h += `<div class="box"><h3>Predicted split of each reading (held out; repeat 1)</h3><table><tr><th class="l">Reading</th><th>E</th><th>N</th><th>C</th><th>JSD</th><th>votes misplaced</th><th>mean JSD, all items</th></tr>`;
+  for (const r of D.readings) {
+    const v = it.r[r.key]; if (!v) continue;
+    const vm = 50 * v.slice(0, 3).reduce((s, x, j) => s + Math.abs(x - y[j]), 0);
+    h += `<tr class="${r.key === "L3" ? "main" : ""}"><td class="l"><span class="legend-dot" style="background:${RCOL[r.key] || "#444"}"></span>${esc(r.label)}</td>
+      ${v.slice(0, 3).map(x => `<td class="num">${(100 * x).toFixed(1)}</td>`).join("")}
+      <td class="num">${f4(v[3])}</td><td class="num">${vm.toFixed(1)}</td><td class="num">${f4(r.jsd)}</td></tr>`;
+  }
+  h += `</table><div class="note">JSD in bits between this reading's split and the 100-vote split; lower is closer. The last column is the mean over all ${D.n_items} items (3 repeats).</div></div>`;
+  // router
+  if (it.rt && RT) h += routerBox(it);
+  h += `</div></div>`;
+  document.getElementById("detail").innerHTML = h;
+  drawItemSimplex(it);
+}
+function routerBox(it) {
+  const main = it.rt.R4_A, src = RTS.R4_A, p = it.r.L3.slice(0, 3);
+  const q = src.q_fold[it.f], s = scoresExcl(p), set = setFromBits(main[1]), k = main[2];
+  const top = LAB[p.indexOf(Math.max(...p))];
+  let h = `<div class="box"><h3>Disagreement router (L3 reader, α = ${RT.alpha}, exclusive score, plurality target)</h3>
+   <table><tr><td class="l">predicted disagreement H(p)</td><td class="num">${H2(p).toFixed(3)} bits</td>
+     <td class="l"><span class="hbar"><i style="width:${(100 * H2(p) / Math.log2(3)).toFixed(1)}%"></i></span></td></tr>
+   <tr><td class="l">scores s(x,c) = mass of labels above c</td><td class="num" colspan="2">${LAB.map((c, j) => `${c} ${s[j].toFixed(3)}`).join(" · ")}</td></tr>
+   <tr><td class="l">threshold q (fold ${it.f + 1}, median of calibration splits)</td><td class="num" colspan="2">${q.toFixed(3)}</td></tr>
+   <tr><td class="l">label set C(x) = {c : s(x,c) ≤ q}</td><td class="num" colspan="2">{${set.join(", ")}}</td></tr></table>
+   <div class="decision ${k === 0 ? "auto" : "ann"}">${k === 0 ? "Auto-label: " + top : "Send to " + k + " annotators"}</div>
+   <div class="note">Across the calibration splits in which this item was held out, the L3 router auto-labelled it in ${pct(main[3], 0)} of them.
+   ${k === 0 ? "" : "The second label enters because the top label's share " + Math.max(...p).toFixed(3) + " ≤ q."}</div>
+   <table style="margin-top:8px"><tr><th class="l">Reader</th><th>H(p)</th><th>C(x)</th><th>route</th><th>auto in splits</th></tr>`;
+  for (const name of Object.keys(it.rt)) {
+    const v = it.rt[name];
+    h += `<tr class="${name === "R4_A" ? "main" : ""}"><td class="l">${ROUTE_LABEL[name] || name}</td><td class="num">${v[0].toFixed(3)}</td>
+      <td class="num">{${setFromBits(v[1]).join(", ")}}</td><td class="l">${v[2] === 0 ? "auto-label" : v[2] + " annotators"}</td><td class="num">${pct(v[3], 0)}</td></tr>`;
+  }
+  return h + `</table><div class="note">H(p) here is the mean over the 3 repeats.</div></div>`;
+}
+function drawItemSimplex(it) {
+  const svg = document.getElementById("simplex"); const S = simplexFrame(400, 26);
+  let s = simplexBase(S);
+  if (RT && it.r.L3) s += routerRegions(S, RTS.R4_A.q_fold[it.f]);
+  const y = it.y.map(v => v / 100);
+  if (showModels) it.m.forEach((m, j) => { const [x, yy] = S.xy(m.slice(1));
+    s += `<rect x="${(x - 4).toFixed(1)}" y="${(yy - 4).toFixed(1)}" width="8" height="8" fill="${MODELCOL[j]}" opacity="0.85"><title>${D.models[j]}</title></rect>`; });
+  for (const r of D.readings) {
+    if (!visible.has(r.key) || !it.r[r.key]) continue;
+    const [x, yy] = S.xy(it.r[r.key].slice(0, 3));
+    s += `<circle cx="${x.toFixed(1)}" cy="${yy.toFixed(1)}" r="5.5" fill="${RCOL[r.key] || "#444"}" stroke="#fff" stroke-width="1"><title>${esc(r.label)}</title></circle>`;
+  }
+  const [hx, hy] = S.xy(y);
+  s += `<path d="M${hx - 8},${hy} L${hx + 8},${hy} M${hx},${hy - 8} L${hx},${hy + 8}" stroke="#000" stroke-width="2.4"/><circle cx="${hx}" cy="${hy}" r="9" fill="none" stroke="#000" stroke-width="1.2"><title>100 people</title></circle>`;
+  svg.innerHTML = s;
+  const tg = document.getElementById("toggles");
+  tg.innerHTML = `<div class="note">+ 100 people · ■ single LLM confidences · ● readings · shaded corners: L3 router auto-labels points there (p<sub>top</sub> &gt; q)</div>` +
+    `<label class="tog"><input type="checkbox" data-k="__models" ${showModels ? "checked" : ""}> LLMs</label>` +
+    D.readings.map(r => `<label class="tog"><input type="checkbox" data-k="${r.key}" ${visible.has(r.key) ? "checked" : ""}><span class="legend-dot" style="background:${RCOL[r.key] || "#444"}"></span>${r.key}</label>`).join("");
+  tg.onchange = ev => { const k = ev.target.dataset.k; if (k === "__models") showModels = ev.target.checked;
+    else if (ev.target.checked) visible.add(k); else visible.delete(k); drawItemSimplex(it); };
+}
+
+// ------------------------------------------------------------------ generic SVG chart
+function chart({ W = 560, Hh = 360, xlim, ylim, xticks, yticks, xlabel, ylabel, series = [], extra = () => "", fmtx = v => v, fmty = v => v, title = "" }) {
+  const L = 62, R = 14, T = title ? 30 : 12, B = 44, pw = W - L - R, ph = Hh - T - B;
+  const sx = v => L + (v - xlim[0]) / (xlim[1] - xlim[0]) * pw, sy = v => T + ph - (v - ylim[0]) / (ylim[1] - ylim[0]) * ph;
+  let s = title ? `<text x="${L}" y="18" font-size="13" font-weight="600">${esc(title)}</text>` : "";
+  for (const t of yticks) s += `<line x1="${L}" x2="${L + pw}" y1="${sy(t)}" y2="${sy(t)}" stroke="#eee"/><text x="${L - 6}" y="${sy(t) + 4}" text-anchor="end" font-size="11">${fmty(t)}</text>`;
+  for (const t of xticks) s += `<text x="${sx(t)}" y="${T + ph + 16}" text-anchor="middle" font-size="11">${fmtx(t)}</text>`;
+  s += `<rect x="${L}" y="${T}" width="${pw}" height="${ph}" fill="none" stroke="#444"/>`;
+  s += `<text x="${L + pw / 2}" y="${Hh - 8}" text-anchor="middle" font-size="12">${esc(xlabel)}</text>`;
+  s += `<text transform="translate(14,${T + ph / 2}) rotate(-90)" text-anchor="middle" font-size="12">${esc(ylabel)}</text>`;
+  for (const se of series) {
+    const pts = se.x.map((x, i) => [sx(x), sy(se.y[i])]);
+    if (se.line !== false && pts.length > 1)
+      s += `<polyline points="${pts.map(p => p.map(v => v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${se.color}" stroke-width="1.8" ${se.dash ? `stroke-dasharray="${se.dash}"` : ""}/>`;
+    pts.forEach((p, i) => {
+      if (se.marker === "square") s += `<rect x="${p[0] - 3.5}" y="${p[1] - 3.5}" width="7" height="7" fill="${se.color}"><title>${esc(se.tips ? se.tips[i] : "")}</title></rect>`;
+      else if (se.marker !== "none") s += `<circle cx="${p[0]}" cy="${p[1]}" r="${se.open ? 3.6 : 3.2}" fill="${se.open ? "#fff" : se.color}" stroke="${se.color}" stroke-width="1.4"><title>${esc(se.tips ? se.tips[i] : "")}</title></circle>`;
+      if (se.labels && se.labels[i]) s += `<text x="${p[0] + 6}" y="${p[1] - 6}" font-size="10" fill="${se.color}">${esc(se.labels[i])}</text>`;
+    });
+  }
+  s += extra(sx, sy, L, T, pw, ph);
+  const legend = series.filter(x => x.name);
+  if (legend.length) {
+    const bw = Math.max(...legend.map(x => x.name.length)) * 6.3 + 36, bh = legend.length * 16 + 8;
+    const bx = L + pw - bw - 8, by = T + 8;
+    s += `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="#fff" fill-opacity="0.92" stroke="#ccc"/>`;
+    legend.forEach((x, i) => { const yy = by + 12 + i * 16;
+      s += `<line x1="${bx + 6}" x2="${bx + 24}" y1="${yy}" y2="${yy}" stroke="${x.color}" stroke-width="2" ${x.dash ? `stroke-dasharray="${x.dash}"` : ""} ${x.line === false ? 'stroke-opacity="0"' : ""}/>
+        <circle cx="${bx + 15}" cy="${yy}" r="3" fill="${x.open ? "#fff" : x.color}" stroke="${x.color}" ${x.marker === "none" ? 'opacity="0"' : ""}/>
+        <text x="${bx + 30}" y="${yy + 4}" font-size="11">${esc(x.name)}</text>`; });
+  }
+  return `<svg width="${W}" height="${Hh}" viewBox="0 0 ${W} ${Hh}">${s}</svg>`;
+}
+
+// ------------------------------------------------------------------ ladder tab
+function renderLadder() {
+  const rows = [...D.readings].sort((a, b) => b.jsd - a.jsd);
+  const W = 760, rowH = 24, L = 300, T = 30, maxv = Math.max(...rows.map(r => r.jsd)) * 1.08;
+  const Hh = T + rows.length * rowH + 50, pw = W - L - 160;
+  const sx = v => L + v / maxv * pw;
+  let s = `<text x="10" y="18" font-size="13" font-weight="600">Mean JSD to the 100-vote split, ${D.n_items} items, cross-fitted (lower is better)</text>`;
+  rows.forEach((r, i) => {
+    const y = T + i * rowH;
+    s += `<text x="${L - 8}" y="${y + 15}" text-anchor="end" font-size="12">${esc(r.label)}</text>
+      <rect x="${L}" y="${y + 4}" width="${(sx(r.jsd) - L).toFixed(1)}" height="${rowH - 8}" fill="${KINDCOL[r.kind]}"/>
+      <text x="${sx(r.jsd) + 6}" y="${y + 15}" font-size="11.5" class="num">${r.jsd.toFixed(4)} · ${r.votes.toFixed(1)} votes</text>`;
+  });
+  const fy = T + rows.length * rowH;
+  s += `<line x1="${sx(D.floor)}" x2="${sx(D.floor)}" y1="${T}" y2="${fy}" stroke="#000" stroke-dasharray="4 3"/>
+    <text x="${sx(D.floor) + 4}" y="${fy + 14}" font-size="11">resampling floor ${D.floor.toFixed(4)}: a fresh crowd of 100 drawn from the same split</text>
+    <line x1="${L}" x2="${L + pw}" y1="${fy}" y2="${fy}" stroke="#444"/>`;
+  [["untrained", "untrained or 1 parameter"], ["encoder", "RoBERTa-large-MNLI"], ["ladder", "5 LLMs + linear reader"]].forEach(([k, t], i) =>
+    s += `<rect x="${L + i * 170}" y="${fy + 26}" width="10" height="10" fill="${KINDCOL[k]}"/><text x="${L + i * 170 + 14}" y="${fy + 35}" font-size="11">${t}</text>`);
+  let tbl = `<table><tr><th class="l">Reading</th><th>JSD</th><th>votes misplaced</th><th>majority acc.</th><th class="l">run_id</th></tr>`;
+  for (const r of rows.slice().reverse()) tbl += `<tr><td class="l">${esc(r.label)}</td><td class="num">${r.jsd.toFixed(4)}</td><td class="num">${r.votes.toFixed(1)}</td><td class="num">${r.acc.toFixed(3)}</td><td class="l num">${r.run_id}</td></tr>`;
+  document.getElementById("ladder").innerHTML = `<div><svg width="${W}" height="${Hh}">${s}</svg></div><div class="box">${tbl}</table>
+    <div class="note">Votes misplaced = 50 Σ|p̂<sub>c</sub> − y<sub>c</sub>|, out of 100. Paired differences with intervals are in docs/results_dev.md.</div></div>`;
+}
+
+// ------------------------------------------------------------------ panel-size tab
+function renderPanel() {
+  const cols = ["#009E73", "#D55E00", "#0072B2"];
+  const all = D.panel.flatMap(p => p.sizes.flatMap(s => [s.best, s.worst]));
+  const ylim = [Math.floor(Math.min(...all) * 200) / 200 - 0.005, Math.ceil(Math.max(...all) * 200) / 200];
+  const series = D.panel.map((p, i) => ({ name: p.label, color: cols[i], x: p.sizes.map(s => s.k), y: p.sizes.map(s => s.mean),
+    tips: p.sizes.map(s => `${p.label}, ${s.k} models: mean ${s.mean}, best ${s.best} (${s.best_sub}), worst ${s.worst}`) }));
+  const enc = byKey.encft;
+  if (enc) series.push({ name: "RoBERTa fine-tuned", color: "#CC79A7", dash: "5 3", marker: "none", x: [0.8, 5.2], y: [enc.jsd, enc.jsd] });
+  const extra = (sx, sy) => D.panel.map((p, i) => p.sizes.map(s =>
+    `<line x1="${sx(s.k) + (i - 1) * 5}" x2="${sx(s.k) + (i - 1) * 5}" y1="${sy(s.best)}" y2="${sy(s.worst)}" stroke="${cols[i]}" stroke-width="1.2" opacity="0.6"/>`).join("")).join("");
+  const yt = []; for (let v = ylim[0]; v <= ylim[1] + 1e-9; v += 0.01) yt.push(+v.toFixed(3));
+  const svg = chart({ W: 620, Hh: 400, xlim: [0.7, 5.3], ylim, xticks: [1, 2, 3, 4, 5], yticks: yt, xlabel: "number of LLMs pooled",
+    ylabel: "mean JSD (bits)", series, extra, fmty: v => v.toFixed(3), title: "Panel size: mean over all subsets of each size (bars: best to worst subset)" });
+  let tbl = `<table><tr><th class="l">Level</th><th>models</th><th>subsets</th><th>mean</th><th>best</th><th class="l">best subset</th><th>worst</th></tr>`;
+  for (const p of D.panel) for (const s of p.sizes) tbl += `<tr><td class="l">${p.label}</td><td class="num">${s.k}</td><td class="num">${s.subsets.length}</td><td class="num">${s.mean.toFixed(4)}</td><td class="num">${s.best.toFixed(4)}</td><td class="l num">${s.best_sub}</td><td class="num">${s.worst.toFixed(4)}</td></tr>`;
+  document.getElementById("panel").innerHTML = `<div>${svg}<div class="note">Letters: Q Qwen2.5-7B, G Gemma-2-9B, O OLMo-2-7B, M Mistral-7B, R Granite-3.3-8B. Same reader and folds at every point.</div></div><div class="box">${tbl}</table></div>`;
+}
+
+// ------------------------------------------------------------------ router tab
+function renderRouter() {
+  const box = document.getElementById("router");
+  if (!RT) { box.innerHTML = `<p class="note">No router run in the registry yet: run python -m ladder.experiments.route.</p>`; return; }
+  const m = RTS.R4_A, a = m.main;
+  const pol = [["router", "router (conformal sets)", "#0072B2", null], ["shuffled", "same budget, random items", "#0072B2", "5 3"],
+    ["entropy_ranked", "same budget, highest H(p) first", "#E69F00", "2 2"], ["oracle", "same budget, highest human H first", "#888", "1 3"],
+    ["uniform", "same budget, spread evenly", "#009E73", "6 2"]];
+  const series = pol.map(([k, name, color, dash]) => ({ name, color, dash, open: k !== "router", x: m.cost, y: m.err[k].map(v => 100 * v),
+    labels: k === "router" ? RT.alphas.map(v => "α=" + v) : null, tips: m.cost.map((c, i) => `α=${RT.alphas[i]}: ${c.toFixed(2)} annotators/item, error ${(100 * m.err[k][i]).toFixed(1)}%`) }));
+  for (const [nm, col] of [["R2_A", "#D55E00"], ["enc_finetune", "#CC79A7"]]) {
+    const s = RTS[nm]; if (!s) continue;
+    series.push({ name: "router, " + s.label, color: col, x: s.cost, y: s.err.router.map(v => 100 * v),
+      tips: s.cost.map((c, i) => `α=${RT.alphas[i]}: ${c.toFixed(2)} annotators/item, error ${(100 * s.err.router[i]).toFixed(1)}%`) });
+  }
+  const fx = Object.keys(m.fixed).map(Number), fy = Object.values(m.fixed).map(v => 100 * v);
+  series.push({ name: "every item k annotators", color: "#000", line: false, marker: "square", x: fx, y: fy, labels: fx.map(k => "k=" + k), tips: fx.map((k, i) => `k=${k}: ${fy[i].toFixed(1)}%`) });
+  const ys = series.flatMap(s => s.y), ylo = 5 * Math.floor((Math.min(...ys) - 1) / 5), yhi = 5 * Math.ceil((Math.max(...ys) + 1) / 5);
+  const yt = []; for (let v = ylo; v <= yhi; v += 5) yt.push(v);
+  const budget = chart({ W: 640, Hh: 420, xlim: [0, Math.max(...fx) + 0.4], ylim: [ylo, yhi], xticks: [0, 1, 2, 3, 4, 5], yticks: yt,
+    xlabel: "annotators per item (mean)", ylabel: "label error, % of items", series, fmty: v => v + "%",
+    title: "Annotation budget (L3 reader): router vs the same budget placed otherwise" });
+  // simplex of all items
+  const S = simplexFrame(420, 28);
+  const qMed = [...m.q_fold].sort((x, y) => x - y)[2];
+  let s = simplexBase(S) + routerRegions(S, qMed);
+  const tc = ["#c7d7e8", "#6b9ac4", "#08306b"];
+  ITEMS.forEach((it, i) => { if (!it.r.L3) return; const [x, y] = S.xy(it.r.L3.slice(0, 3));
+    s += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.3" fill="${tc[it.t]}" opacity="0.85" data-i="${i}" style="cursor:pointer"><title>${it.u}: ${esc(it.h)}</title></circle>`; });
+  const simplex = `<div><svg id="allsimplex" width="420" height="${Math.ceil(S.H)}">${s}</svg>
+    <div class="note" style="max-width:420px">L3 predictions (repeat 1) for all ${D.n_items} items, coloured by the human disagreement tercile (light low, dark high).
+    Shaded corners: top-label share &gt; q = ${qMed.toFixed(3)} (median fold threshold), where the router auto-labels. Click a point to open the item.</div></div>`;
+  let tbl = `<table><tr><th class="l">Reader</th><th>AUROC, contested</th><th>95% CI</th><th>ρ(H(p), H(y))</th><th>auto-labelled</th><th>auto-label error</th><th>overall error</th><th>annotators / item</th></tr>`;
+  for (const r of RT.sources) tbl += `<tr class="${r.name === "R4_A" ? "main" : ""}"><td class="l">${esc(r.label)}</td><td class="num">${r.auroc.toFixed(3)}</td><td class="num">[${r.auroc_ci.map(v => v.toFixed(3)).join(", ")}]</td><td class="num">${r.rho.toFixed(3)}</td><td class="num">${pct(r.auto[a])}</td><td class="num">${pct(r.auto_err[a])}</td><td class="num">${pct(r.err.router[a])}</td><td class="num">${r.cost[a].toFixed(2)}</td></tr>`;
+  const pb = RT.paired_budget;
+  const cov = Object.entries(m.coverage).map(([k, v]) => `<tr><td class="l">${k}</td>${v.map(x => `<td class="num">${x.toFixed(3)}</td>`).join("")}</tr>`).join("");
+  box.innerHTML = `<div>${budget}<div class="note" style="max-width:640px">Simulated annotators are real votes drawn without replacement from each item's 100.
+    A label is correct if it is a 100-vote plurality label. At α = ${RT.alpha}: router vs random placement of the same budget ${(100 * pb.shuffled.delta).toFixed(2)} points
+    [${(100 * pb.shuffled.ci95[0]).toFixed(1)}, ${(100 * pb.shuffled.ci95[1]).toFixed(1)}] fewer errors.</div></div>${simplex}
+    <div class="box"><h3>Every reader at α = ${RT.alpha} (${RT.variant}); contested = top third by human entropy</h3>${tbl}</table>
+    <div class="note">Routing: one label → auto-label; two labels → ${RT.costs[2]} annotators; three → ${RT.costs[3]}. Run ${RT.run_id}.</div></div>
+    <div class="box"><h3>Measured coverage, L3 reader (target 1 − α)</h3><table><tr><th class="l">score / target</th>${RT.alphas.map(x => `<th>${(1 - x).toFixed(2)}</th>`).join("")}</tr>${cov}</table></div>`;
+  document.getElementById("allsimplex").addEventListener("click", ev => { const i = ev.target.dataset && ev.target.dataset.i;
+    if (i != null) { showTab("items"); select(+i); ITEMS[+i]._row.scrollIntoView({ block: "center" }); } });
+}
+
+// ------------------------------------------------------------------ method tab
+function renderMethod() {
+  const run = r => (byKey[r] ? `<code>${byKey[r].run_id}</code>` : "");
+  document.getElementById("method").innerHTML = `<div style="max-width:980px">
+  <h3>Data status</h3><p class="note">${esc(D.status)} Only development-pool items appear here; the sealed test items and SNLI are not in this file.</p>
+  <h3>Target and metric</h3>
+  <div class="eq">y = (n<sub>E</sub>, n<sub>N</sub>, n<sub>C</sub>) / 100 <span class="eqn">(1) human split</span></div>
+  <div class="eq">D<sub>KL</sub>(p‖q) = Σ<sub>c</sub> p<sub>c</sub> log<sub>2</sub>(p<sub>c</sub> / q<sub>c</sub>) <span class="eqn">(2)</span></div>
+  <div class="eq">JSD(y, p̂) = ½ D<sub>KL</sub>(y‖m) + ½ D<sub>KL</sub>(p̂‖m), m = ½(y + p̂) <span class="eqn">(3) bits, 0 to 1</span></div>
+  <div class="eq">V(y, p̂) = 50 Σ<sub>c</sub> |p̂<sub>c</sub> − y<sub>c</sub>| <span class="eqn">(4) votes misplaced of 100</span></div>
+  <h3>Reader</h3>
+  <div class="eq">z<sub>j</sub> = U<sub>j</sub><sup>T</sup> clip((x<sub>j</sub> − μ<sub>j</sub>)/σ<sub>j</sub>, ±10), z = [z<sub>1</sub>; …; z<sub>5</sub>] <span class="eqn">(5) PCA k = 64 per model at L3</span></div>
+  <div class="eq">p̂ = softmax(Wz + b), ℒ = −(1/n) Σ<sub>i</sub> Σ<sub>c</sub> y<sub>ic</sub> log p̂<sub>ic</sub> + λ‖W‖² <span class="eqn">(6)</span></div>
+  <p class="note">5 premise-grouped folds × 3 repeats; preprocessing and λ fitted on training folds only. Readings: L1 ${run("L1")}, L2 ${run("L2")}, L3 ${run("L3")}, RoBERTa fine-tuned ${run("encft")}.</p>
+  <h3>Router</h3>
+  <div class="eq">H(p̂) = −Σ<sub>c</sub> p̂<sub>c</sub> log<sub>2</sub> p̂<sub>c</sub> <span class="eqn">(9) predicted disagreement</span></div>
+  <div class="eq">s(x, c) = Σ<sub>c′ : p̂<sub>c′</sub> &gt; p̂<sub>c</sub></sub> p̂<sub>c′</sub>, q̂ = s<sub>(⌈(n+1)(1−α)⌉)</sub>, C(x) = {c : s(x, c) ≤ q̂} <span class="eqn">(10′) exclusive APS score</span></div>
+  <div class="eq">Pr[A ∈ C(X)] ≥ 1 − α, A = the 100-vote plurality label <span class="eqn">(11) split-conformal guarantee</span></div>
+  <p class="note">Brief eq. (10) used the inclusive score Σ over p̂<sub>c′</sub> ≥ p̂<sub>c</sub>. With three labels it adds the second label only when the least likely label has p̂ ≥ 1 − q̂;
+  the exclusive score adds it when the top label is weak (p̂<sub>top</sub> ≤ q̂). Both are valid; both are reported in docs/results_router.md.
+  Calibration happens inside each cross-fitting fold, where one fixed reader predicted every item: premises are split into calibration and evaluation halves 100 times per fold.
+  ${RT ? "Router run <code>" + RT.run_id + "</code>." : ""}</p></div>`;
+}
+
+// ------------------------------------------------------------------ start
+applyFilters(); renderLadder(); renderPanel(); renderRouter(); renderMethod();
+const want = (location.hash.match(/item=([^&]+)/) || [])[1];
+const start = want ? ITEMS.findIndex(it => it.u === want) : ITEMS.findIndex(it => it.u === "100637e");
+select(start >= 0 ? start : shown[0]);
+ITEMS[current]._row.scrollIntoView({ block: "center" });
+</script>
+</body>
+</html>

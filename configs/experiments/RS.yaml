@@ -1,0 +1,23 @@
+# Router sensitivity (exploratory; added after the review-2 resume review). Re-runs the RT simulation with
+# the same settings for three readings, under three scenarios:
+#   original        : as RT (annotator votes are part of the 100-vote reference that grades them)
+#   disjoint        : the reference plurality uses only the 90 votes the simulated annotators never see
+#   disjoint_1prem  : disjoint, and one random item per premise on each side of every calibration split,
+#                     so calibration and evaluation items are exchangeable as single items
+# Run:  python -m ladder.experiments.route_sensitivity configs/experiments/RS.yaml
+experiment_id: RS
+base: RT.yaml
+sources:
+  - ["L3 last-layer state", E1, R4_A]
+  - ["L2 confidences", E1, R2_A]
+  - ["RoBERTa fine-tuned", E5, enc_finetune]
+main_source: R4_A
+variants:
+  - [exclusive, plurality]
+routing_variant: [exclusive, plurality]
+alphas: [0.05, 0.10, 0.20]
+main_alpha: 0.10
+scenarios:
+  - {name: original, reference: all, one_per_premise: false}
+  - {name: disjoint, reference: disjoint, one_per_premise: false}
+  - {name: disjoint_1prem, reference: disjoint, one_per_premise: true}

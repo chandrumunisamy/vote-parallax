@@ -1,0 +1,5 @@
+# X1 capacity padding: R1 and R2 get extra inputs up to R4 width, taken from R4 with rows shuffled across items.
+experiment_id: X1
+runs:
+  - {name: R1_A_padR4, rungs: [R1], conds: [A], pad: [{rung: R4, cond: A, shuffle_seed: 7}]}
+  - {name: R2_A_padR4, rungs: [R2], conds: [A], pad: [{rung: R4, cond: A, shuffle_seed: 7}]}

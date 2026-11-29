@@ -1,0 +1,8 @@
+# E2 two-prompt output control: does a second prompt (C, reasoning) substitute for internal access?
+# R2_A and R4_A are in E1.
+experiment_id: E2
+runs:
+  - {name: R2_C, rungs: [R2], conds: [C]}
+  - {name: R2_AC, rungs: [R2], conds: [A, C]}
+  - {name: R4_C, rungs: [R4], conds: [C]}
+  - {name: R4_AC, rungs: [R4], conds: [A, C]}

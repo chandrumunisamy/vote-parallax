@@ -1,0 +1,25 @@
+# Large or sensitive data: never committed
+artifacts/
+vault/
+*.enc
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.venv-gpu/
+.pytest_cache/
+*.egg-info/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+
+# LaTeX build files
+docs/review2/report/*.aux
+docs/review2/report/*.log
+docs/review2/report/*.out
+docs/review2/slides/figs/*.aux
+docs/review2/slides/figs/*.log

@@ -1,0 +1,9 @@
+# E1 main ladder on the legacy prompt-A cache (rung R3 needs the v3 extraction and is absent here).
+# Same reader (R-LIN), same preprocessing, same folds; only the input changes.
+experiment_id: E1
+runs:
+  - {name: R1_A, rungs: [R1], conds: [A]}
+  - {name: R2_A, rungs: [R2], conds: [A]}
+  - {name: R4_A, rungs: [R4], conds: [A]}
+  - {name: R5_A, rungs: [R5], conds: [A]}
+  - {name: R2R4_A, rungs: [R2, R4], conds: [A]}     # outputs and last-layer state together

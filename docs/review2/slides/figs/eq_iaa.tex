@@ -1,0 +1,15 @@
+\documentclass[border=4pt,varwidth=17cm]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\textcolor{ink}{\large $n=100$ annotators per item;\ \ $n_{i,c}$ = votes for label $c$ on item $i$;\ \ $y_{i,c}=n_{i,c}/n$ = vote share}\\[6pt]
+\textcolor{ink}{\large per-item IAA $P_i$, and dataset IAA: Fleiss' $\kappa$ (Fleiss, 1971)}
+\[ P_i=\frac{\sum_c n_{i,c}\,(n_{i,c}-1)}{n\,(n-1)}\qquad\qquad
+   \kappa=\frac{\bar P-\bar P_e}{1-\bar P_e} \]
+\textcolor{ink}{\large ($\bar P$ = average $P_i$;\ \ $\bar P_e$ = agreement expected by chance)}\\[8pt]
+\textcolor{ink}{\large predicted IAA from a predicted split $\phat_i$: chance that two annotators pick the same label}
+\[ \hat A_i=\sum_c \phat_{i,c}^{\,2}=\phat_{i,E}^{\,2}+\phat_{i,N}^{\,2}+\phat_{i,C}^{\,2} \]
+\textcolor{ink}{\large worked item: 59 / 18 / 23 votes}
+\[ P_i=\frac{59\cdot58+18\cdot17+23\cdot22}{100\cdot99}=\mathbf{0.428} \]
+\textcolor{ink}{\large distance between predicted and human split}
+\[ \JSD(y,\phat)=\tfrac12\KL(y\,\|\,m)+\tfrac12\KL(\phat\,\|\,m),\qquad m=\tfrac12(y+\phat) \]
+\end{document}

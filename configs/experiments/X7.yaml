@@ -1,0 +1,5 @@
+# X7 token position for the last-layer state: answer position (E1) vs last token vs mean over the item.
+experiment_id: X7
+runs:
+  - {name: R4_A_last_tok, rungs: [R4], conds: [A], region: last_tok}
+  - {name: R4_A_item_mean, rungs: [R4], conds: [A], region: item_mean}

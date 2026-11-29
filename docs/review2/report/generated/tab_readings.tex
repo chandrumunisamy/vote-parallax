@@ -1,0 +1,21 @@
+\begin{tabular}{@{}llrrrl@{}}
+\toprule
+Group & Reading & JSD (bits) & votes misplaced & $\rho_H$ & run\_id \\
+\midrule
+untrained & Constant prior (training mean) & 0.1257 & 31.8 & -0.01 & \scriptsize\texttt{X6-2f03f033-f0aca2b2} \\
+untrained & Share of the 5 LLMs' answers & 0.1127 & 25.0 & 0.34 & \scriptsize\texttt{X6-a91c2f2d-f0aca2b2} \\
+untrained & Average of the 5 LLMs' confidences & 0.0798 & 21.9 & 0.23 & \scriptsize\texttt{X6-d6a08fcb-f0aca2b2} \\
+1 parameter & Same, one fitted temperature & 0.0556 & 19.5 & 0.31 & \scriptsize\texttt{X6-a263a8b3-f0aca2b2} \\
+\addlinespace
+RoBERTa & RoBERTa-large-MNLI, as is & 0.1685 & 34.6 & 0.18 & \scriptsize\texttt{E5-5ba43f58-a53ab887} \\
+RoBERTa & RoBERTa-large-MNLI, MC dropout (30) & 0.1352 & 31.3 & 0.22 & \scriptsize\texttt{E5-f2517658-a53ab887} \\
+RoBERTa & RoBERTa-large-MNLI, temperature & 0.0718 & 22.9 & 0.26 & \scriptsize\texttt{E5-bbe52602-a53ab887} \\
+RoBERTa & RoBERTa-large-MNLI, soft-label fine-tuned & 0.0477 & 17.8 & 0.43 & \scriptsize\texttt{E5-13a86d1d-6925d6c8} \\
+\addlinespace
+5 LLMs + reader & L1 answers, linear reader & 0.0560 & 19.4 & 0.38 & \scriptsize\texttt{E1-adc9fe36-f0aca2b2} \\
+5 LLMs + reader & L2 confidences, linear reader & 0.0460 & 17.5 & 0.48 & \scriptsize\texttt{E1-4bfcf7bb-f0aca2b2} \\
+5 LLMs + reader & L2 confidences, prompts A+C & 0.0445 & 17.0 & 0.49 & \scriptsize\texttt{E2-e285ccf4-a53ab887} \\
+5 LLMs + reader & L3 last-layer state, linear reader & 0.0402 & 16.2 & 0.50 & \scriptsize\texttt{E1-6c0d258e-f0aca2b2} \\
+5 LLMs + reader & L3 last-layer state, prompts A+C & 0.0388 & 15.9 & 0.51 & \scriptsize\texttt{E2-9e80c0e8-a53ab887} \\
+\bottomrule
+\end{tabular}

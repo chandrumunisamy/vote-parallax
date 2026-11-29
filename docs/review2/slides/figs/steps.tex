@@ -1,0 +1,14 @@
+\documentclass[border=4pt]{standalone}
+\input{preamble.tex}
+\begin{document}\Large
+\begin{tabular}{@{}l@{\quad}l@{}}
+\textbf{2\ \ Scores} & $s_c=b_c+\sum_k W_{ck}\,z_k$\\[3pt]
+ & $s_E=\underbrace{0.174}_{b_E}+\underbrace{0.392}_{\text{Qwen}}+\underbrace{0.191}_{\text{Gemma}}\underbrace{-\,0.052}_{\text{OLMo}}+\underbrace{0.128}_{\text{Mistral}}+\underbrace{0.201}_{\text{Granite}}=1.033$\\[3pt]
+ & likewise for N, C:\ \ $s=(1.033,\ 0.294,\ -1.328)$\\[12pt]
+\textbf{3\ \ Softmax} & $\phat_c=e^{s_c}\big/\sum_{c'}e^{s_{c'}}$\\[3pt]
+ & $e^{s}=(2.811,\ 1.342,\ 0.265)$, sum $4.418$ \ $\Rightarrow\ \phat=(\mathbf{0.636},\ \mathbf{0.304},\ \mathbf{0.060})$\\[3pt]
+ & humans: $y=(0.59,\ 0.18,\ 0.23)$\\[12pt]
+\textbf{4\ \ Loss} & $J=\frac{1}{N}\sum_i \mathrm{CE}_i+\lambda\lVert W\rVert^2,\qquad \mathrm{CE}_i=-\sum_c y_{ic}\ln\phat_{ic}$\\[3pt]
+ & this item: $\mathrm{CE}=-(0.59\ln0.636+0.18\ln0.304+0.23\ln0.060)=1.128$
+\end{tabular}
+\end{document}

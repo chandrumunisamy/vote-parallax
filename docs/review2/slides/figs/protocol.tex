@@ -1,0 +1,23 @@
+\documentclass[border=6pt]{standalone}
+\input{preamble.tex}
+\begin{document}
+\begin{tikzpicture}[font=\large, ink]
+% ---- data split (proportional bar, 1,599 items, 14 cm)
+\node[anchor=west, font=\large\bfseries] at (0,4.7) {ChaosNLI-MNLI: 1,599 items $\times$ 100 votes};
+\fill[cC!18] (0,3.2) rectangle (11.16,4.0); \draw[semithick] (0,3.2) rectangle (11.16,4.0);
+\fill[pattern=north east lines, pattern color=ink!55] (11.16,3.2) rectangle (13.97,4.0); \draw[semithick] (11.16,3.2) rectangle (13.97,4.0);
+\fill[ink!70] (13.97,3.2) rectangle (14.03,4.0);
+\node at (5.58,3.6) {development: 1,275 items (all results)};
+\node[fill=white, inner sep=2pt, font=\normalsize] at (12.56,3.6) {test: 321};
+\node[font=\normalsize, anchor=north east] at (14.03,3.1) {held out, not yet scored; 3 prompt exemplars};
+% ---- cross-fitting grid
+\node[anchor=west, font=\large\bfseries] at (0,1.75) {cross-fitting on the development items};
+\foreach \f in {0,...,4}{
+  \foreach \c in {0,...,4}{
+    \pgfmathsetmacro{\x}{\c*0.95}
+    \ifnum\c=\f \fill[cC!60] (\x,{0.75-\f*0.62}) rectangle ++(0.85,0.48);
+    \else \fill[ink!12] (\x,{0.75-\f*0.62}) rectangle ++(0.85,0.48); \fi}
+  \pgfmathtruncatemacro{\ff}{\f+1}
+  \node[font=\normalsize, anchor=west] at (4.85,{0.99-\f*0.62}) {train on 4 folds, predict fold \ff};}
+\end{tikzpicture}
+\end{document}

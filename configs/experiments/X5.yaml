@@ -1,0 +1,5 @@
+# X5 shuffled-target control: training targets permuted across training rows; must fall to the constant.
+experiment_id: X5
+runs:
+  - {name: R2_A_shuffled, rungs: [R2], conds: [A], shuffle_targets_seed: 5}
+  - {name: R4_A_shuffled, rungs: [R4], conds: [A], shuffle_targets_seed: 5}

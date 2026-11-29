@@ -1,0 +1,22 @@
+# X10 width and scaling control (exploratory, added after the review-2 resume review).
+# Question: does the L2 -> L3 gain survive when L3 gets no more input columns than L2?
+# L2 (R2) is 3 label log-probs per model = 15 columns. L3 (R4) is PCA'd to k per model: k = 3 gives
+# 15 columns, the same as L2; k = 16 and 64 are wider. "_w" whitens the PCA scores (unit variance on
+# the training rows, like the standardised L2 columns). Every run refits standardisation and PCA inside
+# each inner lam-CV split (inner_prep), so inner held-out rows never shape their own features.
+experiment_id: X10
+defaults: {inner_prep: true}
+runs:
+  - {name: R2_A_inner, rungs: [R2], conds: [A]}
+  - {name: R4_A_k3, rungs: [R4], conds: [A], k: 3}
+  - {name: R4_A_k16, rungs: [R4], conds: [A], k: 16}
+  - {name: R4_A_k64, rungs: [R4], conds: [A], k: 64}
+  - {name: R4_A_k3_w, rungs: [R4], conds: [A], k: 3, whiten: true}
+  - {name: R4_A_k16_w, rungs: [R4], conds: [A], k: 16, whiten: true}
+  - {name: R4_A_k64_w, rungs: [R4], conds: [A], k: 64, whiten: true}
+  - {name: R2R4_A_k3, rungs: [R2, R4], conds: [A], k: 3}
+  - {name: R2R4_A_k16, rungs: [R2, R4], conds: [A], k: 16}
+  - {name: R2R4_A_k64, rungs: [R2, R4], conds: [A], k: 64}
+  - {name: R2R4_A_k3_w, rungs: [R2, R4], conds: [A], k: 3, whiten: true}
+  - {name: R2R4_A_k16_w, rungs: [R2, R4], conds: [A], k: 16, whiten: true}
+  - {name: R2R4_A_k64_w, rungs: [R2, R4], conds: [A], k: 64, whiten: true}

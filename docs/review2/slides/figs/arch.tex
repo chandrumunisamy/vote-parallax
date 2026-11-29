@@ -1,0 +1,71 @@
+\documentclass[border=6pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+\definecolor{cA}{HTML}{009E73}\definecolor{cB}{HTML}{D55E00}\definecolor{cC}{HTML}{0072B2}
+\definecolor{cenc}{HTML}{CC79A7}\definecolor{ink}{HTML}{1A1A1A}\definecolor{mut}{HTML}{6B6B6B}
+\begin{document}
+\begin{tikzpicture}[font=\large, ink,
+  box/.style={draw=ink, semithick, align=center, inner sep=4pt, fill=white},
+  hd/.style={font=\normalsize\itshape, mut, align=center},
+  ar/.style={-{Latex[length=2.4mm]}, semithick, ink}]
+% ---------------- input
+\node[box, minimum width=2.6cm, minimum height=2.6cm] (item) at (1.25,5.6) {\textbf{item} $i$\\[3pt] premise $p$\\ hypothesis $h$};
+
+% ---------------- LLMs
+\node[hd] at (6.0,9.55) {5 frozen LLMs, forward passes};
+\foreach \n/\d/\y in {Qwen2.5-7B/3584/8.7, Gemma-2-9B/3584/7.45, OLMo-2-7B/4096/6.2, Mistral-7B/4096/4.95, Granite-3.3-8B/4096/3.7}{
+  \node[box, minimum width=4.2cm, minimum height=0.95cm] at (5.95,\y) {\makebox[3.95cm]{\normalsize\n\hfill$d{=}\d$}};}
+\draw[ar] (item.east) -- (3.75,5.6);
+\draw[decorate, decoration={brace, amplitude=7pt}, semithick] (8.2,9.15) -- (8.2,3.25);
+% ---------------- read-out
+\node[hd] at (11.35,9.55) {read-out of model $j$};
+\node[box, draw=cA, very thick, minimum width=4.4cm, minimum height=1.3cm] (l1) at (11.35,8.1)
+  {\textcolor{cA}{\textbf{L1}} written answer\\ $a_j=\mathrm{onehot}(\hat c_j)\in\{0,1\}^3$};
+\node[box, draw=cB, very thick, minimum width=4.4cm, minimum height=1.3cm] (l2) at (11.35,6.2)
+  {\textcolor{cB}{\textbf{L2}} label confidences\\ $r_j\in\mathbb R^{3}$ \ (log-probs)};
+\node[box, draw=cC, very thick, minimum width=4.4cm, minimum height=1.3cm] (l3) at (11.35,4.3)
+  {\textcolor{cC}{\textbf{L3}} hidden state at $t^*$\\ $h_j\in\mathbb R^{d_j}$};
+\draw[ar] (8.45,6.2) -- (l2.west);
+\draw[ar] (8.45,6.2) -- ++(0.35,0) |- (l1.west);
+\draw[ar] (8.45,6.2) -- ++(0.35,0) |- (l3.west);
+% ---------------- preprocessing
+\node[hd] at (16.15,9.55) {fitted on training folds};
+\node[box, minimum width=2.7cm, minimum height=1.3cm] (p1) at (16.15,8.1) {standardise};
+\node[box, minimum width=2.7cm, minimum height=1.3cm] (p2) at (16.15,6.2) {standardise};
+\node[box, minimum width=2.7cm, minimum height=1.3cm] (p3) at (16.15,4.3) {standardise\\ PCA $d_j\!\to\!64$};
+\draw[ar] (l1) -- (p1); \draw[ar] (l2) -- (p2); \draw[ar] (l3) -- (p3);
+% ---------------- concatenation: segmented vectors
+\node[hd] at (20.35,9.55) {concatenate $j=1,\dots,5$};
+\newcommand{\vecz}[4]{% x, y, colour, label
+  \foreach \k/\m in {0/Q,1/G,2/O,3/M,4/R}{
+    \draw[semithick, fill=#3!12] ({#1+0.62*\k},{#2-0.32}) rectangle ++(0.62,0.64);
+    \node[font=\normalsize] at ({#1+0.62*\k+0.31},#2) {\m};}
+  \node[font=\large, anchor=north] at ({#1+1.55},{#2-0.36}) {#4};}
+\vecz{18.8}{8.1}{cA}{$z\in\mathbb R^{15}$}
+\vecz{18.8}{6.2}{cB}{$z\in\mathbb R^{15}$}
+\vecz{18.8}{4.3}{cC}{$z\in\mathbb R^{320}$}
+\draw[ar] (p1.east) -- (18.75,8.1); \draw[ar] (p2.east) -- (18.75,6.2); \draw[ar] (p3.east) -- (18.75,4.3);
+% ---------------- reader
+\node[box, very thick, minimum width=3.9cm, minimum height=3.0cm] (rd) at (25.0,6.3)
+  {\textbf{reader} (trained)\\[4pt] $s=Wz+b$\\ $\hat p=\mathrm{softmax}(s)\in\Delta^2$\\[4pt]
+   \normalsize 48 params (L1, L2)\\ \normalsize 963 params (L3)};
+\draw[ar] (21.95,8.1) -- (22.5,8.1) |- ([yshift=0.6cm]rd.west);
+\draw[ar] (21.95,6.2) -- ([yshift=-0.1cm]rd.west);
+\draw[ar] (21.95,4.3) -- (22.5,4.3) |- ([yshift=-0.6cm]rd.west);
+\node[hd] at (25.0,9.55) {one level at a time};
+% ---------------- outputs
+\node[box, minimum width=3.8cm, minimum height=1.2cm] (o1) at (30.2,8.1) {$\mathrm{JSD}(y_i,\hat p_i)$\\ {\normalsize vs 100-vote split}};
+\node[box, minimum width=3.8cm, minimum height=1.2cm] (o2) at (30.2,6.3) {$\hat A_i=\sum_c\hat p_{i,c}^{\,2}$\\ {\normalsize vs measured IAA $P_i$}};
+\node[box, minimum width=3.8cm, minimum height=1.2cm] (o3) at (30.2,4.5) {router set $C(x_i)$\\ {\normalsize 0 / 3 / 10 annotators}};
+\draw[ar] (rd.east) -- ++(0.35,0) |- (o1.west);
+\draw[ar] (rd.east) -- (o2.west);
+\draw[ar] (rd.east) -- ++(0.35,0) |- (o3.west);
+% ---------------- baseline lane
+\node[box, draw=cenc, dashed, very thick, minimum width=15.5cm, minimum height=0.95cm] (bl) at (11.35,1.9)
+  {\textcolor{cenc}{\textbf{baseline}}\ \ RoBERTa-large-MNLI fine-tuned on the vote split $y$, same folds};
+\draw[ar, cenc, dashed] (item.south) |- (bl.west);
+\draw[ar, cenc, dashed] (bl.east) -| (30.2,3.85);
+\node[hd, text=cenc, anchor=south] at (25.0,1.95) {same three evaluations};
+\end{tikzpicture}
+\end{document}
