@@ -136,6 +136,13 @@ def main() -> None:
         "all": allitems,
         "samples": samples,
     }
+    points = {   # full distributions for every dev item: human votes and each level's prediction
+        "uids": uids,
+        "y": np.round(Y, 2).tolist(),
+        **{k: np.round(P[k], 3).tolist() for k in ["L1", "L2", "L3", "RB"]},
+        **{f"j{k}": np.round(J[k], 4).tolist() for k in ["L1", "L2", "L3", "RB"]},
+    }
+    (OUT.parent / "points.json").write_text(json.dumps(points, separators=(",", ":")), encoding="utf-8")
     allfile = OUT.parent / "items.json"          # fetched by the page for the all-items chart
     allfile.write_text(json.dumps(out.pop("all"), separators=(",", ":")), encoding="utf-8")
     OUT.write_text(json.dumps(out, separators=(",", ":")), encoding="utf-8")   # inlined into the page

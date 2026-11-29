@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141511">
+  <meta name="description" content="Explore how five frozen language models predict a hundred people's votes on the same sentence pair. An interactive 3D research project by M. Chandru.">
+  <title>100 People Disagree, in 3D · Information Ladder</title>
+  <link rel="icon" href="mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="case.css">
+  <script src="data.js" defer></script>
+  <script src="terrain.js" defer></script>
+  <script src="case.js" defer></script>
+  <script src="atlas.js" defer></script>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-layer" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5-9 5zM3 12l9 5 9-5M3 16l9 5 9-5"/></symbol>
+  <symbol id="i-external" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v16m-6-6 6 6 6-6"/></symbol>
+  <symbol id="i-guide" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.5"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
+  <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-33 12 12)"/><ellipse cx="12" cy="12" rx="6" ry="8" transform="rotate(-33 12 12)"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 7h18M3 12h18M3 17h18"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 19v-2a6 6 0 0 1 12 0v2m1-14a3 3 0 0 1 0 6m2 2a6 6 0 0 1 3 5"/></symbol>
+</svg>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="mast">
+  <div class="wrap mast-inner">
+    <a class="wordmark" href="#explorer" aria-label="Information Ladder, back to explorer"><img src="mark.svg" alt=""><span>Information Ladder</span></a>
+    <nav aria-label="Main navigation" id="main-nav">
+      <a href="#explorer" aria-current="location">Explorer</a><a href="#case-study">Case study</a><a href="#findings">Findings</a><a href="#method">Method</a>
+    </nav>
+    <div class="mast-actions"><a class="paper-link" href="https://github.com/chandrumunisamy/ladder/blob/main/docs/review2/report/report_review2.pdf">Read paper <svg class="icon"><use href="#i-external"/></svg></a><button id="menu-button" aria-controls="main-nav" aria-expanded="false" aria-label="Open navigation" class="icon-button"><svg class="icon"><use href="#i-menu"/></svg></button></div>
+  </div>
+</header>
+<main id="main">
+  <section class="explorer" id="explorer" aria-labelledby="hero-heading">
+    <div class="wrap">
+      <div class="hero-grid">
+        <div class="hero-intro">
+          <div class="eyebrow hero-kicker"><span class="rule"></span> Interactive research <span class="sep">/</span> 2026</div>
+          <h1 id="hero-heading">100 People <br><em>Disagree.</em></h1>
+          <p class="lede">Can five language models predict how 100 people will split on the same sentence pair?</p>
+          <div class="hero-actions">
+            <a class="primary-button" href="#ladder">Explore the ladder <svg class="icon"><use href="#i-down"/></svg></a>
+            <button class="guide-button" id="open-guide"><svg class="icon"><use href="#i-guide"/></svg> Scene guide</button>
+          </div>
+          <div class="hero-byline">M. Chandru <span>·</span> IIITDM Kurnool</div>
+        </div>
+        <figure class="instrument" aria-labelledby="terrain-caption">
+          <figcaption class="instrument-top">
+            <span id="terrain-caption"><span class="target-glyph" aria-hidden="true">⌖</span> Probability landscape</span>
+            <span class="live-flag" id="scene-status"><i></i> 3D view</span>
+          </figcaption>
+          <div class="terrain-stage">
+            <canvas id="terrain" tabindex="0" role="img" aria-label="Probability landscape of 1,275 human vote splits. Use the arrow keys to orbit." aria-describedby="terrain-description"></canvas>
+            <span class="corner e" aria-hidden="true">E</span><span class="corner n" aria-hidden="true">N</span><span class="corner c" aria-hidden="true">C</span>
+          </div>
+          <p class="sr" id="terrain-description">Each point is a sentence pair. Its position encodes the three vote shares. Higher ground means more items have similar splits.</p>
+          <div class="instrument-bottom">
+            <div class="legend" aria-label="Triangle corners"><span><i class="e-dot"></i>Entailment</span><span><i class="n-dot"></i>Neutral</span><span><i class="c-dot"></i>Contradiction</span></div>
+            <div class="orbit-control"><span><svg class="icon"><use href="#i-orbit"/></svg> Drag to orbit</span><button class="icon-button" id="reset-view" aria-label="Reset camera view" title="Reset camera view"><svg class="icon"><use href="#i-reset"/></svg></button></div>
+          </div>
+        </figure>
+      </div>
+      <p id="fallback-notice" class="fallback-notice" hidden>WebGL is unavailable. You can explore the same data in a projected view.</p>
+      <noscript><p class="fallback-notice">Enable JavaScript for the interactive landscape and voter explorer. The readings, findings and method are available below.</p></noscript>
+      <div class="control-deck">
+        <div class="control-label"><svg class="icon"><use href="#i-layer"/></svg><span>Scene layer</span></div>
+        <div class="layers" role="group" aria-label="Choose the distribution shown in the landscape">
+          <button data-layer="y" aria-pressed="true"><svg class="icon"><use href="#i-people"/></svg>Human votes</button>
+          <button data-layer="L1" aria-pressed="false"><b>L1</b> Answers</button>
+          <button data-layer="L2" aria-pressed="false"><b>L2</b> Confidence</button>
+          <button data-layer="L3" aria-pressed="false"><b>L3</b> Hidden state</button>
+          <button data-layer="RB" aria-pressed="false">RoBERTa</button>
+        </div>
+        <span class="item-count"><span class="dot-matrix" aria-hidden="true"></span>1,275 items</span>
+      </div>
+      <div class="readout"><p id="layer-readout" role="status"><strong>Human votes</strong><span> · </span>Each point is one sentence pair. Peaks mark clusters of similar vote splits.</p><span>ChaosNLI–MNLI <i>/</i> Development pool</span></div>
+    </div>
+  </section>
+  <section id="ladder" class="chapter wrap ladder" aria-labelledby="ladder-title">
+    <div class="eyebrow"><span class="rule"></span> The experiment</div>
+    <div class="section-heading"><h2 id="ladder-title">Three ways to read a model.</h2>
+      <p>Five frozen language models. The same linear reader. Only the information it receives changes.</p></div>
+    <div class="reading-grid">
+      <article class="reading-card"><div class="reading-top"><span class="level-tag">L1</span><span class="small-mono">15 inputs</span></div><h3>The written answer</h3><p>Each model chooses a label. The reader sees which word each of the five models wrote.</p><button class="plot-link" data-show="L1">Plot answers <span aria-hidden="true">↗</span></button></article>
+      <article class="reading-card"><div class="reading-top"><span class="level-tag">L2</span><span class="small-mono">15 inputs</span></div><h3>The confidence</h3><p>The reader sees the log-probability of each whole label word, including the answers the model passed over.</p><button class="plot-link" data-show="L2">Plot confidence <span aria-hidden="true">↗</span></button></article>
+      <article class="reading-card"><div class="reading-top"><span class="level-tag">L3</span><span class="small-mono">320 inputs</span></div><h3>The hidden state</h3><p>Just before the label, the reader takes 64 principal components from each model’s last hidden layer.</p><button class="plot-link" data-show="L3">Plot hidden states <span aria-hidden="true">↗</span></button></article>
+    </div>
+  </section>
+  <section id="case-study" class="chapter section-band" aria-labelledby="case-title"><div class="wrap">
+    <div class="eyebrow"><span class="rule"></span> Case study</div>
+    <div class="section-heading"><h2 id="case-title">One pair. A hundred voters.</h2><p>If the premise is true, is the hypothesis definitely true, possibly true, or definitely false?</p></div>
+    <div id="case-explorer"></div>
+  </div></section>
+  <section id="findings" class="chapter wrap" aria-labelledby="results-title">
+    <div class="eyebrow"><span class="rule"></span> Findings</div>
+    <div class="section-heading"><h2 id="results-title">Closer to the human split.</h2><p>Reading deeper improves the average prediction at each step. The hidden state comes closest across the development pool.</p></div>
+    <div class="results-grid">
+      <div class="result-chart">
+        <h3>Distance from the human vote</h3><p class="unit-note">Mean Jensen–Shannon divergence in bits · Lower is better</p>
+        <div class="bars" aria-label="Mean divergence in bits">
+          <div><span>L1 · Answers</span><i style="--length:93.3%"></i><b>0.0560</b></div>
+          <div><span>L2 · Confidence</span><i style="--length:76.7%"></i><b>0.0460</b></div>
+          <div class="best"><span>L3 · Hidden state</span><i style="--length:67%"></i><b>0.0402</b></div>
+          <div class="ref"><span>RoBERTa</span><i style="--length:79.5%"></i><b>0.0477</b></div>
+        </div>
+        <p class="chart-note">The reference model, RoBERTa-large-MNLI, was fine-tuned on the human vote distributions.</p>
+      </div>
+      <aside class="gain"><div class="small-mono">L2 → L3 <span>/</span> Mean gain</div><div class="gain-value">+0.0058 <small>bits</small></div><p>95% premise-cluster bootstrap interval <b>[0.0045, 0.0071]</b>. The hidden state is closer on <strong>60%</strong> of items.</p></aside>
+    </div>
+    <div class="width-section">
+      <div><div class="eyebrow">Width control</div><h3>How much comes from extra inputs?</h3><p>Compressing L3 to the width of L2 preserves a smaller gain. Giving each of the 320 components equal variance removes most of that advantage, and the interval includes zero.</p></div>
+      <table><caption class="sr">Width control. Positive gain means lower divergence than L2 in the control experiment.</caption><thead><tr><th scope="col">L3 inputs</th><th scope="col">Gain over L2 (bits)</th><th scope="col">95% interval</th></tr></thead><tbody>
+        <tr><th scope="row">15</th><td>+0.0015</td><td>[0.0007, 0.0024]</td></tr>
+        <tr><th scope="row">80</th><td>+0.0051</td><td>[0.0038, 0.0064]</td></tr>
+        <tr><th scope="row">320</th><td>+0.0065</td><td>[0.0050, 0.0080]</td></tr>
+        <tr><th scope="row">320, whitened</th><td>+0.0014</td><td>[−0.0003, +0.0031]</td></tr>
+      </tbody></table>
+    </div>
+    <details class="research-detail"><summary>Does the model recognize when people agree?<span aria-hidden="true">+</span></summary><div><p>Across items, compare the most popular human answer’s share with the predicted top answer’s share. Their Spearman rank correlation rises from <b>0.31 at L1</b> to <b>0.39 at L2</b> and <b>0.45 at L3</b>. RoBERTa reaches <b>0.36</b>.</p></div></details>
+    <details class="research-detail"><summary>Where does the deeper reading help less?<span aria-hidden="true">+</span></summary><div><p>Group the items by how evenly people divided their votes. L3 gains more over L2 on the least contested third than on the most contested third. Against RoBERTa, its biggest gain is on the most contested items.</p></div></details>
+    <p class="dev-note"><i></i> Exploratory results from 1,275 development items. The 321-item test split is held out and has not been scored.</p>
+  </section>
+  <section id="method" class="chapter section-band" aria-labelledby="method-title"><div class="wrap method-grid">
+    <div><div class="eyebrow"><span class="rule"></span> Method</div><h2 id="method-title">How the readings<br>were tested.</h2><a class="text-link" href="https://github.com/chandrumunisamy/ladder/blob/main/docs/review2/report/report_review2.pdf">Read the research paper <svg class="icon"><use href="#i-external"/></svg></a></div>
+    <dl class="method-steps"><div><dt>Freeze the models</dt><dd>Qwen2.5-7B, Gemma-2-9B, OLMo-2-7B, Mistral-7B and Granite-3.3-8B supply three readings of each sentence pair from the same prompt.</dd></div>
+    <div><dt>Fit a linear reader</dt><dd>Softmax regression learns the full human vote distribution. Standardisation and PCA use training rows only. Inner grouped cross-validation chooses the ridge penalty.</dd></div>
+    <div><dt>Hold out entire premises</dt><dd>Five premise-grouped folds, repeated three times, give each item a prediction from a reader that never saw its premise. Per-item divergence is averaged across repeats before comparing readings.</dd></div></dl>
+  </div></section>
+</main>
+<footer><div class="wrap"><div class="footer-row"><a class="wordmark" href="#explorer"><img src="mark.svg" alt="">Information Ladder</a><div class="footer-links"><a href="https://github.com/chandrumunisamy/ladder">Code ↗</a><a href="https://github.com/chandrumunisamy/ladder/blob/main/docs/review2/report/report_review2.pdf">Report ↗</a><a href="https://chandrumunisamy.github.io/ladder/">2D demo ↗</a></div></div>
+  <p>M. Chandru · B.Tech Artificial Intelligence and Data Science, IIITDM Kurnool, 2026</p><p>Data from ChaosNLI (Nie, Zhou and Bansal, 2020). Example sentences quoted for illustration.</p>
+</div></footer>
+<dialog id="guide-dialog" aria-labelledby="guide-title">
+  <div class="guide-top"><div class="eyebrow"><span class="rule"></span> Scene guide</div><button class="icon-button" id="close-guide" aria-label="Close scene guide"><svg class="icon"><use href="#i-close"/></svg></button></div>
+  <h2 id="guide-title">Reading the landscape.</h2>
+  <dl class="guide-terms"><div><dt>Position</dt><dd>Each dot is one sentence pair. The closer it lies to a corner, the greater the share for that answer. An even three-way split sits at the centre.</dd></div>
+    <div><dt>Corners</dt><dd><span class="key-e">E</span> Entailment, definitely true.<br><span class="key-n">N</span> Neutral, possibly true.<br><span class="key-c">C</span> Contradiction, definitely false.</dd></div>
+    <div><dt>Height</dt><dd>The surface rises where many items have similar splits. All layers use the same height scale, so you can compare their peaks.</dd></div>
+    <div><dt>Colour</dt><dd>Each dot keeps the colour of the most popular human answer as it moves. Tied answers blend their colours. The surface itself takes its tint from the nearest corners.</dd></div>
+    <div><dt>Layers</dt><dd>Start with the human votes, then select a reading to move the same items to their predicted splits. The mean divergence below the controls measures how closely each reading matches people.</dd></div>
+    <div><dt>Camera</dt><dd>Drag the terrain or focus it and use the arrow keys to orbit. Use the circular arrow to return to the opening view.</dd></div>
+  </dl>
+</dialog>
+</body>
+</html>
