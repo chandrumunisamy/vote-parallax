@@ -1,5 +1,7 @@
 # Predicting human annotator disagreement from frozen LLMs
 
+**Live demo:** [chandrumunisamy.github.io/ladder](https://chandrumunisamy.github.io/ladder/), step through real items and see how each level of the models predicts the 100-person vote.
+
 On many natural-language-inference items, people do not agree. ChaosNLI asked 100 annotators to label each of
 1,599 MNLI items (entailment / neutral / contradiction); on the development items Fleiss' kappa is only 0.28. This project asks
 **how well frozen open-weight LLMs predict how those 100 votes split, and how much depends on how deeply the model
@@ -94,7 +96,8 @@ refused by the comparison scripts.
 | `configs/experiments/` | one YAML per experiment (E1 ladder, E2 two prompts, E5 RoBERTa, E6 model subsets, E9 MLP, X1-X10 controls, RT/RS router) |
 | `verify/` | independent re-derivation of headline numbers |
 | `tests/` | unit, leakage and guard tests |
-| `docs/` | results, reports, plan (`docs/plan/`), reviews (`docs/reviews/`) |
+| `docs/` | results, reports, plan (`docs/plan/`), reviews (`docs/reviews/`); `docs/index.html` is the demo site |
+| `site/` | demo site source: `build_data.py` (reads the cached dev-pool runs) and `make_page.py` |
 
 Sealed labels live in `vault/` and large arrays in `artifacts/`; neither is committed. A static guard test keeps
 every module except the final evaluator from touching the sealed labels. ChaosNLI is under a non-commercial

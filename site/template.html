@@ -1,0 +1,514 @@
+<title>100 People Disagree</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Can a frozen language model predict how 100 people split on the same sentence? An interactive look at a B.Tech research project on ChaosNLI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: a ballot count. The 10x10 grid of voters is the motif; each section reads one level deeper into the model. */
+:root {
+  --bg: #eef1f4;
+  --surface: #ffffff;
+  --ink: #131c26;
+  --muted: #566372;
+  --line: #d5dce3;
+  --soft: #e3e8ee;
+  --lab-e: #2563c9;
+  --lab-n: #d48f12;
+  --lab-c: #c2365a;
+  --empty: #dfe4ea;
+  --focus: #2563c9;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151c; --surface: #17202a; --ink: #e8edf2; --muted: #9aa8b6; --line: #2a3644; --soft: #1e2934;
+    --lab-e: #6b9ef2; --lab-n: #f0b545; --lab-c: #ef7092; --empty: #26323f; --focus: #6b9ef2; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151c; --surface: #17202a; --ink: #e8edf2; --muted: #9aa8b6; --line: #2a3644; --soft: #1e2934;
+  --lab-e: #6b9ef2; --lab-n: #f0b545; --lab-c: #ef7092; --empty: #26323f; --focus: #6b9ef2; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16px; line-height: 1.55; }
+.wrap { max-width: 1120px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+section { padding-block: 56px; }
+section + section { border-top: 1px solid var(--line); }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; letter-spacing: -0.01em; }
+h1 { font-size: clamp(2.4rem, 6vw, 4.2rem); line-height: 1.02; font-weight: 800; }
+h2 { font-size: clamp(1.6rem, 3.4vw, 2.3rem); line-height: 1.1; font-weight: 700; }
+h3 { font-size: 1.15rem; font-weight: 700; }
+p { margin: 0; max-width: 65ch; }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+.eyebrow { font-family: var(--mono); font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+.lede { font-size: 1.15rem; color: var(--muted); }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.e { color: var(--lab-e); } .n { color: var(--lab-n); } .c { color: var(--lab-c); }
+
+/* top bar */
+.topbar { padding-block: 18px; display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.brand { font-family: var(--display); font-weight: 700; font-size: 1.05rem; display: flex; align-items: center; gap: 10px; }
+.brand-dots { display: grid; grid-template-columns: repeat(3, 6px); gap: 2px; }
+.brand-dots i { width: 6px; height: 6px; border-radius: 50%; display: block; }
+.toplinks { display: flex; gap: 18px; font-size: 0.95rem; flex-wrap: wrap; }
+
+/* hero */
+.hero { padding-block: 32px 56px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.hero-text { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.headline-nums { display: flex; flex-wrap: wrap; gap: 10px 26px; align-items: baseline; padding-top: 6px; }
+.headline-nums .step { display: flex; flex-direction: column; }
+.headline-nums .v { font-family: var(--mono); font-size: 1.65rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.headline-nums .k { font-size: 0.8rem; color: var(--muted); }
+.headline-nums .arrow { color: var(--muted); font-size: 1.3rem; }
+.byline { font-size: 0.92rem; color: var(--muted); }
+.btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn { font: 500 0.95rem var(--body); border: 1px solid var(--ink); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 999px; text-decoration: none; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn:hover { text-decoration: none; filter: brightness(1.08); }
+
+/* item card */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; min-width: 0; }
+.item-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font: 500 0.82rem var(--body); padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.pair { margin-top: 16px; display: grid; gap: 10px; }
+.pair .lbl { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.pair .premise { font-size: 1rem; }
+.pair .hyp { font-family: var(--display); font-size: 1.3rem; font-weight: 700; line-height: 1.2; }
+.q { font-size: 0.9rem; color: var(--muted); margin-top: 4px; }
+.vote-area { margin-top: 18px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: center; }
+.waffle { display: grid; grid-template-columns: repeat(10, 14px); gap: 4px; }
+.waffle i { width: 14px; height: 14px; border-radius: 50%; background: var(--empty); display: block; transition: background-color 0.35s ease; }
+.tally { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tally-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 8px; align-items: center; font-size: 0.92rem; }
+.tally-row b { font-family: var(--mono); font-weight: 500; font-variant-numeric: tabular-nums; }
+.sw { width: 12px; height: 12px; border-radius: 50%; display: inline-block; }
+.item-nav { margin-top: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.item-nav .count { font-size: 0.85rem; color: var(--muted); }
+
+/* ladder rows */
+.ladder-intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: end; margin-bottom: 28px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 0.9rem; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.rows { display: flex; flex-direction: column; gap: 12px; }
+.row { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.25fr) 120px; gap: 24px; align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; }
+.row.human { background: transparent; border-style: dashed; }
+.row.best { border-color: var(--ink); }
+.row .what { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.row .tag { font-family: var(--mono); font-size: 0.75rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; display: flex; gap: 8px; align-items: center; }
+.row .tag .best-pill { font-family: var(--body); text-transform: none; letter-spacing: 0; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: var(--ink); color: var(--bg); }
+.row .desc { font-size: 0.9rem; color: var(--muted); }
+.models { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.model { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.68rem; color: var(--muted); width: 56px; }
+.ans { font-family: var(--mono); font-weight: 500; font-size: 0.9rem; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.mini { display: flex; align-items: flex-end; gap: 2px; height: 28px; }
+.mini i { width: 7px; display: block; border-radius: 2px 2px 0 0; }
+.dims { font-family: var(--mono); font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.bar { position: relative; height: 26px; border-radius: 6px; overflow: hidden; display: flex; background: var(--empty); }
+.bar i { display: block; height: 100%; transition: width 0.5s ease; }
+.bar-wrap { position: relative; min-width: 0; }
+.bar-wrap .marks { position: absolute; inset: -5px 0; pointer-events: none; }
+.bar-wrap .marks b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); transition: left 0.5s ease; }
+.bar-pcts { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.78rem; color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.off { text-align: right; }
+.off .v { font-family: var(--mono); font-size: 1.6rem; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
+.off .k { font-size: 0.78rem; color: var(--muted); }
+.note { font-size: 0.88rem; color: var(--muted); margin-top: 14px; }
+
+/* results */
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; margin-top: 28px; }
+.fig { display: flex; flex-direction: column; gap: 12px; }
+.fig svg { width: 100%; height: auto; display: block; overflow: visible; }
+.fig .cap { font-size: 0.88rem; color: var(--muted); }
+svg text { font-family: var(--mono); font-size: 12px; fill: var(--muted); }
+svg .lab { font-family: var(--body); font-size: 13px; fill: var(--ink); }
+svg .val { fill: var(--ink); font-weight: 500; }
+.axis { stroke: var(--line); }
+
+/* scatter */
+.scatter-head { display: flex; justify-content: space-between; align-items: end; gap: 20px; flex-wrap: wrap; margin-top: 24px; }
+.rho { font-family: var(--mono); font-size: 0.95rem; }
+.canvas-box { position: relative; width: 100%; aspect-ratio: 16 / 10; max-width: 100%; margin-top: 16px; }
+.canvas-box canvas { width: 100%; height: 100%; display: block; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 0.9rem; }
+
+/* lists */
+.held { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 32px; margin-top: 24px; }
+.held div { display: flex; flex-direction: column; gap: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.held b { font-weight: 600; }
+.held span { color: var(--muted); font-size: 0.95rem; }
+.steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; counter-reset: s; }
+.steps div { display: flex; flex-direction: column; gap: 6px; }
+.steps div::before { counter-increment: s; content: counter(s); font-family: var(--mono); font-size: 0.8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 50%; width: 26px; height: 26px; display: grid; place-items: center; }
+.steps span { color: var(--muted); font-size: 0.93rem; }
+footer { padding-block: 40px 56px; border-top: 1px solid var(--line); font-size: 0.9rem; color: var(--muted); display: flex; flex-direction: column; gap: 10px; }
+
+@media (max-width: 860px) {
+  .hero, .ladder-intro, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .hero { gap: 32px; }
+  .row { grid-template-columns: minmax(0, 1fr) 90px; }
+  .row .bar-wrap { grid-column: 1 / -1; grid-row: 2; }
+  .steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .held, .steps { grid-template-columns: minmax(0, 1fr); }
+  .vote-area { grid-template-columns: minmax(0, 1fr); }
+  .waffle { grid-template-columns: repeat(10, 12px); gap: 3px; }
+  .waffle i { width: 12px; height: 12px; }
+  .card { padding: 16px; }
+  .row { padding: 14px; gap: 14px; }
+  .model { width: 50px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
+</style>
+
+<div class="wrap">
+  <header class="topbar">
+    <div class="brand"><span class="brand-dots" aria-hidden="true"><i style="background:var(--lab-e)"></i><i style="background:var(--lab-n)"></i><i style="background:var(--lab-c)"></i></span>Information ladder</div>
+    <nav class="toplinks" aria-label="Sections">
+      <a href="#explore">Explore</a>
+      <a href="#results">Results</a>
+      <a href="#all-items">All items</a>
+      <a href="https://github.com/chandrumunisamy/ladder" target="_blank" rel="noopener">Code</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div class="hero-text">
+      <span class="eyebrow">B.Tech research project · ChaosNLI · 2026</span>
+      <h1>100 people read the same sentence. They don't agree.</h1>
+      <p class="lede">Can a language model predict <em>how</em> they will split? I read five frozen open-weight LLMs at three depths, from what they write to what is inside them, and measured how close each gets to the real 100-person vote.</p>
+      <div class="headline-nums" aria-label="Mean divergence from the human vote, lower is better">
+        <div class="step"><span class="v">0.0560</span><span class="k">L1 · written answers</span></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="step"><span class="v">0.0460</span><span class="k">L2 · label confidences</span></div>
+        <span class="arrow" aria-hidden="true">→</span>
+        <div class="step"><span class="v">0.0402</span><span class="k">L3 · hidden state</span></div>
+      </div>
+      <p class="muted" style="font-size:0.92rem">Jensen-Shannon divergence in bits, lower is better, cross-validated on 1,275 items. Reading deeper helps at every step, and the hidden state also beats RoBERTa-large fine-tuned on the votes themselves (0.0477).</p>
+      <div class="btn-row">
+        <a class="btn" href="#explore">Try an item</a>
+        <a class="btn ghost" href="https://github.com/chandrumunisamy/ladder" target="_blank" rel="noopener">Code on GitHub</a>
+        <a class="btn ghost" href="https://github.com/chandrumunisamy/ladder/blob/main/docs/review2/report/report_review2.pdf" target="_blank" rel="noopener">Report (PDF)</a>
+      </div>
+      <p class="byline">M. Chandru · B.Tech Artificial Intelligence and Data Science, IIITDM Kurnool</p>
+    </div>
+
+    <div class="card" id="item-card" aria-live="polite">
+      <div class="item-head">
+        <span class="eyebrow" id="item-kind">Example item</span>
+        <div class="chips" role="group" aria-label="Show items by how much people disagreed">
+          <button class="chip" id="f-all" data-f="all" aria-pressed="true">All</button>
+          <button class="chip" id="f-0" data-f="0" aria-pressed="false">Clear-cut</button>
+          <button class="chip" id="f-1" data-f="1" aria-pressed="false">Mixed</button>
+          <button class="chip" id="f-2" data-f="2" aria-pressed="false">Contested</button>
+        </div>
+      </div>
+      <div class="pair">
+        <div><div class="lbl">Sentence A</div><div class="premise" id="premise"></div></div>
+        <div><div class="lbl">Sentence B</div><div class="hyp" id="hyp"></div></div>
+        <div class="q">If A is true, is B <span class="e">definitely true</span>, <span class="n">maybe true</span>, or <span class="c">definitely false</span>?</div>
+      </div>
+      <div class="vote-area">
+        <div class="waffle" id="waffle" role="img" aria-label="100 annotator votes"></div>
+        <div class="tally">
+          <span class="eyebrow">100 people voted</span>
+          <div class="tally-row"><span class="sw" style="background:var(--lab-e)"></span><span>Definitely true</span><b id="t-e"></b></div>
+          <div class="tally-row"><span class="sw" style="background:var(--lab-n)"></span><span>Maybe true</span><b id="t-n"></b></div>
+          <div class="tally-row"><span class="sw" style="background:var(--lab-c)"></span><span>Definitely false</span><b id="t-c"></b></div>
+        </div>
+      </div>
+      <div class="item-nav">
+        <button class="btn ghost" id="prev" aria-label="Previous item">← Prev</button>
+        <span class="count" id="count"></span>
+        <button class="btn" id="next" aria-label="Next item">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<section id="explore">
+  <div class="wrap">
+    <div class="ladder-intro">
+      <div class="stack">
+        <span class="eyebrow">The ladder, on this item</span>
+        <h2>Three depths of the same five models</h2>
+        <p class="muted">Each level is fed to the same small linear reader, trained on other items only. Black ticks mark where the human vote splits; the closer the coloured bar matches them, the better.</p>
+      </div>
+      <div class="legend" aria-label="Legend">
+        <span><i class="sw" style="background:var(--lab-e)"></i>Definitely true</span>
+        <span><i class="sw" style="background:var(--lab-n)"></i>Maybe true</span>
+        <span><i class="sw" style="background:var(--lab-c)"></i>Definitely false</span>
+      </div>
+    </div>
+    <div class="rows" id="rows"></div>
+    <p class="note">"Votes off" is how many of the 100 votes the prediction puts on the wrong label (half the total absolute difference). Predictions are averages over three cross-validation repeats; every item was predicted by a reader that never saw that item or its sentence A.</p>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <div class="stack">
+      <span class="eyebrow">Results · 1,275 items, premise-grouped 5-fold × 3 cross-fitting</span>
+      <h2>Deeper is better, and not only because it is wider</h2>
+      <p class="muted">The obvious objection: the hidden state gives the reader 320 numbers, the confidences only 15. So I squeezed the hidden state down to 15 numbers. It still wins, by about a quarter of the full gain.</p>
+    </div>
+    <div class="grid2">
+      <div class="card fig">
+        <h3>Mean divergence from the human vote</h3>
+        <svg id="fig-ladder" viewBox="0 0 520 250" role="img" aria-label="Bar chart: L1 0.0560, L2 0.0460, RoBERTa 0.0477, L3 0.0402"></svg>
+        <p class="cap">Jensen-Shannon divergence, bits; shorter is better. L2 → L3 gain +0.0058 [0.0045, 0.0071], 95% premise-cluster bootstrap. L3 is closer on 60% of items.</p>
+      </div>
+      <div class="card fig">
+        <h3>Gain over L2 as the hidden state gets wider</h3>
+        <svg id="fig-width" viewBox="0 0 520 250" role="img" aria-label="Gain over L2 with 95% intervals: 15 inputs +0.0015, 80 inputs +0.0051, 320 inputs +0.0065, 320 whitened +0.0014"></svg>
+        <p class="cap">Bits of divergence saved relative to L2, with 95% intervals. Whitening the 64 PCA scores per model removes most of the gain; the interval then crosses zero.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="all-items">
+  <div class="wrap">
+    <div class="stack">
+      <span class="eyebrow">Every item at once</span>
+      <h2>How lopsided was the vote, and did the model see it coming?</h2>
+      <p class="muted">Each dot is one of the 1,275 items. Across: the share of people who picked the most popular answer. Up: the share the model's reading gives its top answer. Switch levels and watch the cloud tilt toward the diagonal.</p>
+    </div>
+    <div class="scatter-head">
+      <div class="chips" role="group" aria-label="Which reading to plot">
+        <button class="chip" data-lv="L1" aria-pressed="false">L1 answers</button>
+        <button class="chip" data-lv="L2" aria-pressed="false">L2 confidences</button>
+        <button class="chip" data-lv="L3" aria-pressed="true">L3 hidden state</button>
+        <button class="chip" data-lv="RB" aria-pressed="false">RoBERTa fine-tuned</button>
+      </div>
+      <span class="rho" id="rho">Spearman ρ = …</span>
+    </div>
+    <div class="canvas-box"><canvas id="scatter" role="img" aria-label="Scatter of human top-answer share against predicted top-answer share for 1,275 items"></canvas><div class="loading" id="loading">Loading 1,275 items…</div></div>
+    <p class="note">The ringed dot is the item shown above. Predictions sit below the diagonal on near-unanimous items: a reader trained to minimise divergence hedges when it cannot tell which items everyone agrees on.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="stack">
+      <span class="eyebrow">What did not hold up</span>
+      <h2>The parts that came out smaller than expected</h2>
+    </div>
+    <div class="held">
+      <div><b>Most of the gain needs width.</b><span>At 15 inputs the hidden state beats confidences by 0.0015 bits, a quarter of the 320-input gain.</span></div>
+      <div><b>Whitening kills it.</b><span>Rescaling the 64 PCA scores per model to unit variance drops the gain to +0.0014, interval crossing zero.</span></div>
+      <div><b>Not "best on the contested items".</b><span>Against L2, the hidden state gains more on the least contested third (0.0074) than the most contested (0.0029).</span></div>
+      <div><b>The annotation router's edge is small.</b><span>Conformal routing gets 21.4% label error at 1.29 annotators per item, against 22.1% for simply ranking by predicted entropy.</span></div>
+      <div><b>One dataset, one prompt.</b><span>Open-weight 7–9B models, ChaosNLI-MNLI only. The 321-item test split is held out and has not been scored.</span></div>
+      <div><b>Checked twice.</b><span>An independent verifier, sharing no code with the pipeline, re-derives every headline number. All checks pass.</span></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="stack">
+      <span class="eyebrow">Method</span>
+      <h2>How a prediction is made</h2>
+    </div>
+    <div class="steps">
+      <div><b>Run five models</b><span>Qwen2.5-7B, Gemma-2-9B, OLMo-2-7B, Mistral-7B and Granite-3.3-8B answer each item once, frozen, on Kaggle GPUs.</span></div>
+      <div><b>Read one level</b><span>L1 the parsed answer, L2 the log-probability of each whole label word, L3 the last-layer hidden state before the label.</span></div>
+      <div><b>Fit one reader</b><span>Softmax regression on soft labels, ridge penalty chosen by inner grouped CV. Standardise and PCA on training rows only.</span></div>
+      <div><b>Score honestly</b><span>Jensen-Shannon divergence to the 100 votes, premise-grouped folds, paired bootstrap intervals and an experiment registry.</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <span>M. Chandru · B.Tech final-year project, IIITDM Kurnool, 2026 (registered as group G7, guide Dr. Alapan Kuila). Code under MIT: <a href="https://github.com/chandrumunisamy/ladder" target="_blank" rel="noopener">github.com/chandrumunisamy/ladder</a>.</span>
+    <span>Data: ChaosNLI (Nie, Zhou and Bansal, 2020), 100 annotations per MNLI item. Example sentences are quoted from ChaosNLI-MNLI for illustration; all numbers are from the development pool.</span>
+  </footer>
+</div>
+
+<script>
+const D = /*__SAMPLES__*/null;
+const LV = [
+  { k: "L1", tag: "L1 · What they wrote", desc: "Each model's one-word answer. Five votes, read as one-hot inputs (15 numbers)." },
+  { k: "L2", tag: "L2 · How sure they were", desc: "The probability each model puts on each whole label word (15 numbers)." },
+  { k: "L3", tag: "L3 · Inside the model", desc: "The hidden state just before the label word, 64 PCA components per model." },
+  { k: "RB", tag: "Reference · RoBERTa-large", desc: "An MNLI model fine-tuned on these 100-vote splits, same folds. Not frozen." },
+];
+const SHORT = ["Qwen", "Gemma", "OLMo", "Mistral", "Granite"];
+const LAB = ["e", "n", "c"];
+const LETTER = ["T", "M", "F"];
+const NAME = ["definitely true", "maybe true", "definitely false"];
+const KIND = ["Clear-cut item", "Mixed item", "Contested item"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const pct = (x) => Math.round(x * 100);
+
+let filter = "all", pos = 0;
+const list = () => D.samples.map((s, i) => i).filter((i) => filter === "all" || D.samples[i].tercile === +filter);
+
+// waffle
+const waffle = $("waffle");
+for (let i = 0; i < 100; i++) waffle.appendChild(document.createElement("i"));
+
+function votesOff(p, v) { return Math.round(50 * p.reduce((a, x, i) => a + Math.abs(x - v[i] / 100), 0)); }
+
+function barHTML(p) {
+  return `<div class="bar">${p.map((x, i) => `<i style="width:${(x * 100).toFixed(1)}%;background:var(--lab-${LAB[i]})"></i>`).join("")}</div>`;
+}
+
+function inputsHTML(k, s) {
+  if (k === "L1") return `<div class="models">${s.answers.map((a, j) => `<span class="model"><span class="ans" style="background:var(--lab-${LAB[a]})" title="${SHORT[j]}: ${NAME[a]}">${LETTER[a]}</span>${SHORT[j]}</span>`).join("")}</div>`;
+  if (k === "L2") return `<div class="models">${s.conf.map((c, j) => `<span class="model"><span class="mini" title="${SHORT[j]}: ${c.map((x, i) => NAME[i] + " " + pct(x) + "%").join(", ")}">${c.map((x, i) => `<i style="height:${Math.max(2, x * 28)}px;background:var(--lab-${LAB[i]})"></i>`).join("")}</span>${SHORT[j]}</span>`).join("")}</div>`;
+  if (k === "L3") return `<div class="dims">5 models × 3,584–4,096 dims → 5 × 64 = 320 numbers</div>`;
+  return `<div class="dims">355M parameters, trained per fold</div>`;
+}
+
+function render() {
+  const L = list();
+  pos = ((pos % L.length) + L.length) % L.length;
+  const s = D.samples[L[pos]];
+  $("premise").textContent = s.premise;
+  $("hyp").textContent = s.hypothesis;
+  $("item-kind").textContent = KIND[s.tercile];
+  $("count").textContent = `${pos + 1} of ${L.length}`;
+  $("t-e").textContent = s.votes[0]; $("t-n").textContent = s.votes[1]; $("t-c").textContent = s.votes[2];
+  const dots = waffle.children;
+  let k = 0;
+  s.votes.forEach((n, i) => { for (let j = 0; j < n; j++, k++) { dots[k].style.backgroundColor = `var(--lab-${LAB[i]})`; dots[k].style.transitionDelay = `${k * 4}ms`; } });
+  waffle.setAttribute("aria-label", `100 votes: ${s.votes[0]} definitely true, ${s.votes[1]} maybe true, ${s.votes[2]} definitely false`);
+
+  const human = s.votes.map((v) => v / 100);
+  const cuts = [human[0], human[0] + human[1]];
+  const offs = LV.map((lv) => votesOff(s.pred[lv.k], s.votes));
+  const bestLadder = [0, 1, 2].reduce((b, i) => (offs[i] < offs[b] ? i : b), 0);
+  const rows = [`<div class="row human"><div class="what"><span class="tag">The 100 people</span><span class="desc">What the predictions are trying to match.</span></div><div class="bar-wrap">${barHTML(human)}<div class="bar-pcts"><span class="e">${s.votes[0]}%</span><span class="n">${s.votes[1]}%</span><span class="c">${s.votes[2]}%</span></div></div><div class="off"><div class="v">0</div><div class="k">votes off</div></div></div>`];
+  LV.forEach((lv, i) => {
+    const p = s.pred[lv.k];
+    const best = i === bestLadder;
+    rows.push(`<div class="row${best ? " best" : ""}"><div class="what"><span class="tag">${lv.tag}${best ? '<span class="best-pill">closest of L1–L3</span>' : ""}</span><span class="desc">${lv.desc}</span>${inputsHTML(lv.k, s)}</div><div class="bar-wrap">${barHTML(p)}<div class="marks" aria-hidden="true"><b style="left:${cuts[0] * 100}%"></b><b style="left:${cuts[1] * 100}%"></b></div><div class="bar-pcts"><span class="e">${pct(p[0])}%</span><span class="n">${pct(p[1])}%</span><span class="c">${pct(p[2])}%</span></div></div><div class="off"><div class="v">${offs[i]}</div><div class="k">votes off · JSD ${s.jsd[lv.k].toFixed(3)}</div></div></div>`);
+  });
+  $("rows").innerHTML = rows.join("");
+  current = s.uid;
+  drawScatter();
+}
+
+document.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => {
+  filter = b.dataset.f; pos = 0;
+  document.querySelectorAll("[data-f]").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+  render();
+}));
+$("next").addEventListener("click", () => { pos++; render(); });
+$("prev").addEventListener("click", () => { pos--; render(); });
+
+// static charts, drawn to scale
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const a in attrs) e.setAttribute(a, attrs[a]);
+  if (text != null) e.textContent = text;
+  parent.appendChild(e); return e;
+}
+function ladderChart() {
+  const svg = $("fig-ladder");
+  const data = [["L1 · answers", 0.0560, "var(--muted)"], ["L2 · confidences", 0.0460, "var(--muted)"], ["L3 · hidden state", 0.0402, "var(--ink)"], ["RoBERTa fine-tuned", 0.0477, "none"]];
+  const x0 = 150, x1 = 470, max = 0.06, sx = (v) => x0 + (v / max) * (x1 - x0);
+  [0, 0.02, 0.04, 0.06].forEach((t) => { el("line", { x1: sx(t), x2: sx(t), y1: 14, y2: 214, class: "axis" }, svg); el("text", { x: sx(t), y: 234, "text-anchor": "middle" }, svg, t.toFixed(2)); });
+  data.forEach(([name, v, fill], i) => {
+    const y = 22 + i * 48;
+    el("text", { x: x0 - 12, y: y + 19, "text-anchor": "end", class: "lab" }, svg, name);
+    el("rect", { x: x0, y, width: sx(v) - x0, height: 28, rx: 4, fill: fill === "none" ? "transparent" : fill, stroke: fill === "none" ? "var(--muted)" : "none", "stroke-dasharray": fill === "none" ? "4 3" : "", "stroke-width": 1.5 }, svg);
+    el("text", { x: sx(v) + 8, y: y + 19, class: "val" }, svg, v.toFixed(4));
+  });
+}
+function widthChart() {
+  const svg = $("fig-width");
+  const data = [["15 inputs", 0.00153, 0.00069, 0.00239], ["80 inputs", 0.00508, 0.00379, 0.00637], ["320 inputs", 0.00651, 0.00499, 0.00801], ["320, whitened", 0.00140, -0.00032, 0.00314]];
+  const x0 = 130, x1 = 480, lo = -0.001, hi = 0.009, sx = (v) => x0 + ((v - lo) / (hi - lo)) * (x1 - x0);
+  [0, 0.004, 0.008].forEach((t) => { el("line", { x1: sx(t), x2: sx(t), y1: 14, y2: 214, class: "axis", "stroke-width": t === 0 ? 1.5 : 1 }, svg); el("text", { x: sx(t), y: 234, "text-anchor": "middle" }, svg, t === 0 ? "0 (= L2)" : "+" + t.toFixed(3)); });
+  data.forEach(([name, v, a, b], i) => {
+    const y = 34 + i * 48;
+    el("text", { x: x0 - 12, y: y + 5, "text-anchor": "end", class: "lab" }, svg, name);
+    el("line", { x1: sx(a), x2: sx(b), y1: y, y2: y, stroke: "var(--muted)", "stroke-width": 2 }, svg);
+    [a, b].forEach((q) => el("line", { x1: sx(q), x2: sx(q), y1: y - 6, y2: y + 6, stroke: "var(--muted)", "stroke-width": 2 }, svg));
+    el("circle", { cx: sx(v), cy: y, r: 6, fill: i === 3 ? "var(--surface)" : "var(--ink)", stroke: "var(--ink)", "stroke-width": 2 }, svg);
+    el("text", { x: sx(b) + 10, y: y + 4, class: "val" }, svg, "+" + v.toFixed(4));
+  });
+}
+
+// scatter of all items
+let A = null, level = "L3", current = null, shown = null, anim = null;
+const cv = $("scatter"), ctx = cv.getContext("2d");
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function css(v) { return getComputedStyle(document.documentElement).getPropertyValue(v).trim(); }
+function spearman(a, b) {
+  const rank = (x) => { const idx = x.map((v, i) => i).sort((i, j) => x[i] - x[j]); const r = new Array(x.length); let i = 0; while (i < idx.length) { let j = i; while (j + 1 < idx.length && x[idx[j + 1]] === x[idx[i]]) j++; for (let k = i; k <= j; k++) r[idx[k]] = (i + j) / 2; i = j + 1; } return r; };
+  const ra = rank(a), rb = rank(b), n = a.length, ma = ra.reduce((s, v) => s + v, 0) / n, mb = rb.reduce((s, v) => s + v, 0) / n;
+  let sab = 0, saa = 0, sbb = 0; for (let i = 0; i < n; i++) { const x = ra[i] - ma, y = rb[i] - mb; sab += x * y; saa += x * x; sbb += y * y; }
+  return sab / Math.sqrt(saa * sbb);
+}
+function drawScatter() {
+  if (!A) return;
+  const r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(r.width * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const W = r.width, H = r.height;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+  const m = { l: 52, r: 14, t: 12, b: 44 }, lo = 0.3, hi = 1.0;
+  const sx = (v) => m.l + ((v - lo) / (hi - lo)) * (W - m.l - m.r), sy = (v) => H - m.b - ((v - lo) / (hi - lo)) * (H - m.t - m.b);
+  ctx.font = `12px ${css("--mono")}`; ctx.fillStyle = css("--muted"); ctx.strokeStyle = css("--line"); ctx.lineWidth = 1;
+  for (let t = 0.4; t <= 1.001; t += 0.2) {
+    ctx.beginPath(); ctx.moveTo(sx(t), m.t); ctx.lineTo(sx(t), H - m.b); ctx.moveTo(m.l, sy(t)); ctx.lineTo(W - m.r, sy(t)); ctx.stroke();
+    ctx.textAlign = "center"; ctx.fillText(Math.round(t * 100) + "%", sx(t), H - m.b + 16);
+    ctx.textAlign = "right"; ctx.fillText(Math.round(t * 100) + "%", m.l - 8, sy(t) + 4);
+  }
+  ctx.textAlign = "center"; ctx.fillText("people on the most popular answer", m.l + (W - m.l - m.r) / 2, H - 6);
+  ctx.save(); ctx.translate(12, m.t + (H - m.t - m.b) / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("model's top answer", 0, 0); ctx.restore();
+  ctx.setLineDash([5, 4]); ctx.strokeStyle = css("--muted"); ctx.beginPath(); ctx.moveTo(sx(lo), sy(lo)); ctx.lineTo(sx(hi), sy(hi)); ctx.stroke(); ctx.setLineDash([]);
+  const col = { L1: "--lab-c", L2: "--lab-n", L3: "--lab-e", RB: "--muted" }[level];
+  ctx.fillStyle = css(col); ctx.globalAlpha = 0.45;
+  const n = A.top.length, rad = W < 500 ? 2 : 2.6;
+  for (let i = 0; i < n; i++) { ctx.beginPath(); ctx.arc(sx(A.top[i]), sy(shown[i]), rad, 0, 6.2832); ctx.fill(); }
+  ctx.globalAlpha = 1;
+  const ci = A.uidIndex[current];
+  if (ci != null) { ctx.strokeStyle = css("--ink"); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(sx(A.top[ci]), sy(shown[ci]), 8, 0, 6.2832); ctx.stroke(); }
+}
+function setLevel(k) {
+  level = k;
+  document.querySelectorAll("[data-lv]").forEach((x) => x.setAttribute("aria-pressed", x.dataset.lv === k ? "true" : "false"));
+  if (!A) return;
+  const target = A["t" + k];
+  $("rho").textContent = `Spearman ρ = ${spearman(A.top, target).toFixed(2)}`;
+  const from = shown.slice(), t0 = performance.now(), dur = reduce ? 0 : 650;
+  cancelAnimationFrame(anim);
+  const tick = (now) => {
+    const u = dur ? Math.min(1, (now - t0) / dur) : 1, e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    for (let i = 0; i < shown.length; i++) shown[i] = from[i] + (target[i] - from[i]) * e;
+    drawScatter(); if (u < 1) anim = requestAnimationFrame(tick);
+  };
+  anim = requestAnimationFrame(tick);
+}
+document.querySelectorAll("[data-lv]").forEach((b) => b.addEventListener("click", () => setLevel(b.dataset.lv)));
+const ITEMS = /*__ITEMS__*/null;
+(ITEMS ? Promise.resolve(ITEMS) : fetch("items.json").then((r) => r.json())).then((a) => {
+  A = a; A.uidIndex = {}; a.uids.forEach((u, i) => (A.uidIndex[u] = i));
+  shown = a.tL3.slice(); $("loading").hidden = true; setLevel("L3");
+}).catch(() => { $("loading").textContent = "Could not load the item data."; });
+window.addEventListener("resize", () => drawScatter());
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => drawScatter());
+new MutationObserver(() => drawScatter()).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+ladderChart(); widthChart(); render();
+</script>
