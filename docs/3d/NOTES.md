@@ -1,6 +1,6 @@
 # 100 People Disagree, in 3D
 
-Open `index.html` directly, or serve this directory with any static file server. For the intended GitHub Pages address, place the contents of this directory under `3d/` in the Pages site for `ladder`. All runtime assets use relative paths. The site works offline and needs no installation, build command or API key.
+Open `index.html` directly, or serve this directory with any static file server. On GitHub Pages this page is served at the site root (`docs/index.html`, which loads its assets from `docs/3d/`); `docs/3d/index.html` only redirects there. All runtime assets use relative paths. The site works offline and needs no installation, build command or API key.
 
 ## How to read the scene
 

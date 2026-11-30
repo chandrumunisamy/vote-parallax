@@ -2,7 +2,7 @@
 
 Development-pool items only (role == dev_pool). No test-split or SNLI labels are read.
 Needs the cached runs in artifacts/ (not committed). Run from the repo root:
-    python site/build_data.py && python site/make_page.py   ->  docs/index.html (GitHub Pages)
+    python site/build_data.py && python site/make_page.py   ->  docs/2d/index.html (GitHub Pages)
 """
 from __future__ import annotations
 

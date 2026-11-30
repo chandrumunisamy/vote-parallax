@@ -1,4 +1,4 @@
-"""Build the GitHub Pages demo (docs/index.html) from template.html and the two data files."""
+"""Build the GitHub Pages demo (docs/2d/index.html) from template.html and the two data files."""
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
@@ -29,6 +29,7 @@ html = NL.join([
     "</html>",
     "",
 ])
-out = here.parent / "docs" / "index.html"
+out = here.parent / "docs" / "2d" / "index.html"
+out.parent.mkdir(exist_ok=True)
 out.write_text(html, encoding="utf-8", newline=NL)
 print(out, len(html))
