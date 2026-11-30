@@ -1,13 +1,10 @@
-# Predicting human annotator disagreement from frozen LLMs
+# Ladder
 
-**Live demo:** [chandrumunisamy.github.io/ladder](https://chandrumunisamy.github.io/ladder/), a 3D landscape of all 1,275 items over the vote triangle: switch between the model's three levels and watch every item move toward (or away from) where the 100 people actually voted. A simpler [2D version](https://chandrumunisamy.github.io/ladder/2d/) steps through example items one at a time.
+One hundred people label the same sentence pair as entailment, neutral, or contradiction. Can a frozen language model predict how those votes split?
 
-On many natural-language-inference items, people do not agree. ChaosNLI asked 100 annotators to label each of
-1,599 MNLI items (entailment / neutral / contradiction); on the development items Fleiss' kappa is only 0.28. This project asks
-**how well frozen open-weight LLMs predict how those 100 votes split, and how much depends on how deeply the model
-is read**: its written answer (L1), its label confidences (L2), or its hidden state at the answer position (L3).
-Every level goes through the same small linear reader, so differences come from what is read out (and, as the
-width control below shows, partly from how many inputs the reader gets), not from a different model on top.
+Ladder compares three readings of five models on ChaosNLI-MNLI. L1 uses their written answers, L2 uses their label confidences, and L3 reads their hidden states at the answer position. Each feeds a linear reader. The width control below tests how much of the L3 gain survives when the reader gets the same number of inputs as L2.
+
+In the [3D vote landscape](https://chandrumunisamy.github.io/ladder/), each point is one of the 1,275 development items. Switch readings to see how the predictions move relative to the human votes. The [2D explorer](https://chandrumunisamy.github.io/ladder/2d/) steps through individual examples.
 
 ![Mean JSD per reading](docs/figures/headline_jsd.svg)
 
@@ -103,16 +100,11 @@ Sealed labels live in `vault/` and large arrays in `artifacts/`; neither is comm
 every module except the final evaluator from touching the sealed labels. ChaosNLI is under a non-commercial
 licence and is not redistributed here.
 
-## How this was built
+## Project and verification
 
-B.Tech final-year project (IIITDM Kurnool, Artificial Intelligence and Data Science, 2026), registered as
-group G7. **M. Chandru** designed the study, ran the LLM feature extraction, directed every experiment and checked
-the results. Most of the code and documentation was written by AI coding assistants (Claude Code) from task
-cards Chandru reviewed and approved, under the guidance of the project supervisor. Because of that, the
-repository leans on checks that do not depend on trusting the code: leakage tests that change held-out targets
-and require identical predictions, a registry that flags runs from uncommitted code (and comparison scripts that ignore them), a guard on the sealed
-labels, and an independent verifier with no shared code. An independent review of the extraction code is in
-`docs/reviews/`.
+This is the 2026 B.Tech final-year project for group G7 at IIITDM Kurnool. M. Chandru designed the study, ran feature extraction, directed the experiments, and checked the results under faculty supervision.
+
+The leakage tests change held-out targets and require predictions to stay identical. Comparison scripts exclude runs from uncommitted code, and a separate verifier re-derives the headline numbers. [Verification report](docs/verify_v03.md) · [Extraction reviews](docs/reviews/)
 
 ## Licence
 
