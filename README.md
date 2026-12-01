@@ -4,7 +4,7 @@ One hundred people label the same sentence pair as entailment, neutral, or contr
 
 Vote Parallax compares three readings of five models on ChaosNLI-MNLI. L1 uses their written answers, L2 uses their label confidences, and L3 reads their hidden states at the answer position. Each feeds a linear reader. The width control below tests how much of the L3 gain survives when the reader gets the same number of inputs as L2.
 
-In the [3D vote landscape](https://chandrumunisamy.github.io/ladder/), each point is one of the 1,275 development items. Switch readings to see how the predictions move relative to the human votes. The [2D explorer](https://chandrumunisamy.github.io/ladder/2d/) steps through individual examples.
+In the [3D vote landscape](https://chandrumunisamy.github.io/vote-parallax/), each point is one of the 1,275 development items. Switch readings to see how the predictions move relative to the human votes. The [2D explorer](https://chandrumunisamy.github.io/vote-parallax/2d/) steps through individual examples.
 
 ![Mean JSD per reading](docs/figures/headline_jsd.svg)
 
